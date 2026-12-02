@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Copy the shared files into a plugin checkout, or with --check only compare them.
+#   tools/sync.sh [--check] <plugin-folder> [<plugin-folder> ...]
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+check=0; [ "${1:-}" = "--check" ] && { check=1; shift; }
+[ $# -gt 0 ] || { echo "usage: $0 [--check] <plugin-folder>..."; exit 2; }
+rc=0
+for p in "$@"; do
+  for f in SwtdHelp.h; do
+    dst="$p/src/$f"
+    if [ $check = 1 ]; then
+      if cmp -s "$here/$f" "$dst"; then echo "ok       $dst"; else echo "differs  $dst"; rc=1; fi
+    else
+      mkdir -p "$p/src"; cp "$here/$f" "$dst"; echo "updated  $dst"
+    fi
+  done
+done
+exit $rc
