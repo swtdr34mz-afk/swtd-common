@@ -1,0 +1,29 @@
+# Auto-merge: a pull request from this repository merges by itself - nobody needs to watch it.
+# This repo has no build of its own: a change is tried on one plugin first (its build green), see CLAUDE.md.
+# Not merged: a draft, a PR with the label 'hold', a PR from a fork. After the merge the branch is deleted.
+name: automerge
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize, unlabeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft &&
+      !contains(github.event.pull_request.labels.*.name, 'hold')
+    runs-on: ubuntu-latest
+    concurrency: automerge-${{ github.event.pull_request.number }}
+    steps:
+      - name: merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" -f merge_method=merge -f sha="$SHA" --jq .message
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" --silent || true
