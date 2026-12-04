@@ -15,5 +15,16 @@ for p in "$@"; do
       mkdir -p "$p/src"; cp "$here/$f" "$dst"; echo "updated  $dst"
     fi
   done
+  # the phone remote: only into plugins that already have it
+  if [ -d "$p/swtd-remote" ]; then
+    for f in SwtdRemote.cpp SwtdRemote.h SwtdRemotePage.inc RemotePage.html; do
+      dst="$p/swtd-remote/$f"
+      if [ $check = 1 ]; then
+        if cmp -s "$here/swtd-remote/$f" "$dst"; then echo "ok       $dst"; else echo "differs  $dst"; rc=1; fi
+      else
+        cp "$here/swtd-remote/$f" "$dst"; echo "updated  $dst"
+      fi
+    done
+  fi
 done
 exit $rc
