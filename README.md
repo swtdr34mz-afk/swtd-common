@@ -4,7 +4,7 @@ Shared code for all swtdr34mz / SWTD AUDIO plugins. This repo is the one place w
 
 | File | What it is |
 |---|---|
-| `SwtdHelp.h` | Tooltips (`swtd::Tips`), the `?` button (`swtd::HelpButton`), `swtd::fitToScreen` and `swtd::ParamWatch` (display follows controller/automation moves) – the same in every plugin |
+| `SwtdHelp.h` | Tooltips (`swtd::Tips`), the `?` button (`swtd::HelpButton`), `swtd::fitToScreen` and `swtd::ParamWatch` (display follows controller/automation moves), `swtd::ValueEntry` (Cmd/Ctrl-click a control and type its value) – the same in every plugin |
 
 ## How the plugins use it
 
