@@ -7,7 +7,7 @@
    - swtd::ValueEntry: Cmd/Ctrl-click a control, type its value (Enter), Esc or a click elsewhere closes.
    - swtd::HelpButton: a small round "?" with: Open the manual (the homepage's /manuals/<slug>/), Tooltips on / off
      and, in a plugin with section zoom (help.withZoom()), Section zoom on / off. The switches are one setting for
-     all the plugins (Documents/../swtdr34mz/help.settings); both on by default. The editor asks
+     all the plugins (Documents/../swtdr34mz/help.settings); tooltips on, section zoom off by default (Tom, 7.12.). The editor asks
      swtd::HelpSettings::zoom() before it opens a zoomed section.
 
    Use (in the editor):   swtd::Tips tips { this, "aria", kTips };    (a member, after the panel; then in the
@@ -39,7 +39,7 @@ struct HelpSettings {
     }
     static bool tips() { return file().getBoolValue("tooltips", true); }
     static void setTips(bool on) { file().setValue("tooltips", on); file().saveIfNeeded(); }
-    static bool zoom() { return file().getBoolValue("sectionzoom", true); }
+    static bool zoom() { return file().getBoolValue("sectionzoom", false); }
     static void setZoom(bool on) { file().setValue("sectionzoom", on); file().saveIfNeeded(); }
 };
 
