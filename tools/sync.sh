@@ -7,10 +7,12 @@ check=0; [ "${1:-}" = "--check" ] && { check=1; shift; }
 [ $# -gt 0 ] || { echo "usage: $0 [--check] <plugin-folder>..."; exit 2; }
 rc=0
 for p in "$@"; do
-  for f in SwtdHelp.h; do
+  for f in SwtdHelp.h swtd_vcm.h; do
     dst="$p/src/$f"
     if [ $check = 1 ]; then
-      if cmp -s "$here/$f" "$dst"; then echo "ok       $dst"; else echo "differs  $dst"; rc=1; fi
+      if cmp -s "$here/$f" "$dst"; then echo "ok       $dst"
+      elif [ ! -e "$dst" ] && [ "$f" = swtd_vcm.h ]; then echo "none     $dst (no VCM yet)"
+      else echo "differs  $dst"; rc=1; fi
     else
       mkdir -p "$p/src"; cp "$here/$f" "$dst"; echo "updated  $dst"
     fi
