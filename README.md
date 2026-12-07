@@ -5,10 +5,11 @@ Shared code for all swtdr34mz / SWTD AUDIO plugins. This repo is the one place w
 | File | What it is |
 |---|---|
 | `SwtdHelp.h` | Tooltips (`swtd::Tips`), the `?` button (`swtd::HelpButton`), `swtd::fitToScreen` and `swtd::ParamWatch` (display follows controller/automation moves), `swtd::ValueEntry` (Cmd/Ctrl-click a control and type its value) – the same in every plugin |
+| `swtd_vcm.h` | VCM (Voice Component Modeling): every voice its own small, fixed deviations (pitch, cutoff, resonance, envelope times, level), one amount 0..1 (0 = off), plain C – for C engines and C++ alike |
 
 ## How the plugins use it
 
-Every plugin keeps a copy at `src/SwtdHelp.h`, so it builds on its own (no network, no submodule).
+Every plugin keeps a copy at `src/SwtdHelp.h` (and `src/swtd_vcm.h`), so it builds on its own (no network, no submodule).
 That copy must always equal the file here.
 
 ## Changing shared code
@@ -22,3 +23,18 @@ Never change one plugin's copy on its own.
 ## Check a plugin
 
 `tools/sync.sh --check <plugin-folder>` prints `ok` or `differs`.
+
+## VCM in a synth (the template: DR34MLESS 2.0)
+
+1. `tools/sync.sh <plugin-folder>` copies `swtd_vcm.h` to `src/`.
+2. The engine: a parameter `VCM` (0..1, default 0, saved with the patch), cards `swtd_vcm_card_t vcm[voices][parts]`,
+   `swtd_vcm_make(...)` with `swtd_vcm_seed("<slug>")` whenever the amount changes; per voice and part add `cents` to
+   the pitch, `cutoff`/`cutoff2` (octaves) to the filters, `reso` to the resonance, run the envelopes with
+   `dt / env`, multiply the level by `level`.
+3. The control: a knob where the voice settings are (or the settings menu), text `0 %` .. `100 %`, `0 % = OFF`.
+4. The SIGNATURE patches use it; old patches and sessions load with 0 (they sound as before).
+
+## The `?` button in a plugin
+
+`help.withZoom()` (plugins with section zoom), `help.onChange = [...]` to show or hide the zoom tabs at once, and in
+`resized()` `help.placeBesidePhone(phoneBoundsInPanel, panelW, panelH)` - or `help.placeCorner()` without PHONE.

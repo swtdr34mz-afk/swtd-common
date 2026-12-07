@@ -202,11 +202,15 @@ private:
     int nTips;
 };
 
-/* the round "?": Open the manual, Tooltips on / off, Section zoom on / off (withZoom) */
+/* the round "?": Open the manual, Tooltips on / off, Section zoom on / off (withZoom).
+   Its place is the same in every plugin: right beside the PHONE button (placeBesidePhone), or - a plugin without
+   PHONE - in the window's top right corner (placeCorner). onChange: called after a switch was flipped (a plugin with
+   section zoom shows or hides its sections' tabs there). */
 class HelpButton : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     HelpButton &withZoom(bool has = true) { zoomItem = has; return *this; }   /* the plugin has section zoom */
+    std::function<void()> onChange;
     explicit HelpButton(juce::String manualSlug) : slug(std::move(manualSlug))
     {
         setTooltip("HELP\nThe manual, and tooltips on / off.");
@@ -223,6 +227,15 @@ public:
             toFront(false);
         }
     }
+    /* the standard place: right beside the PHONE button, as tall as it; phone: its bounds in the panel's own
+       coordinates, panelW x panelH: the panel's size (the editor shows the panel scaled to its width) */
+    void placeBesidePhone(juce::Rectangle<float> phone, float panelW, float panelH)
+    {
+        float d = phone.getHeight(), gap = juce::jmax(6.0f, d * 0.3f);
+        place((phone.getRight() + gap + d * 0.5f) / panelW, phone.getCentreY() / panelH, d / panelW);
+    }
+    /* a plugin without PHONE: the top right corner */
+    void placeCorner() { place(0.982f, -0.018f, 0.022f); }
     void paint(juce::Graphics &g) override
     {
         auto r = getLocalBounds().toFloat().reduced(1.0f);
@@ -243,10 +256,12 @@ public:
         m.addItem(2, "Tooltips", true, HelpSettings::tips());
         if (zoomItem) m.addItem(3, "Section zoom", true, HelpSettings::zoom());
         juce::String s = slug;
-        m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [s](int r) {
+        juce::Component::SafePointer<HelpButton> self(this);
+        m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [s, self](int r) {
             if (r == 1) juce::URL("https://swtdr34mz-afk.github.io/manuals/" + s + "/").launchInDefaultBrowser();
             if (r == 2) HelpSettings::setTips(!HelpSettings::tips());
             if (r == 3) HelpSettings::setZoom(!HelpSettings::zoom());
+            if ((r == 2 || r == 3) && self != nullptr && self->onChange) self->onChange();
         });
     }
 private:
