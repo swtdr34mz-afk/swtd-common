@@ -22,3 +22,13 @@
 - p0rt4l PR #25 (Mac fix): green, needs the label `automerge` or a manual merge.
 - Other synths without VCM (PIPAPO, REEVES, F1VE, PROBLEM 12, YR-1998, DR34MLESS, SUPERLOVA, UNFASSBAR M,
   SÜDPOL 1A, ARIA …) only if asked.
+
+# HANDOFF – shared stereo delay (10.12.2026)
+
+- `swtd_delay.h` (plain C, header only): STEREO / PING-PONG / PONG-PING, the right side's time as a ratio of the
+  left (R = L, 3/4, 2/3, 1/2, 1/3, 1/4, 4/3, 3/2, 2x), MONO. Per-sample `swtd_delay_tick` gives the wet signal only;
+  each plugin keeps its own mix and level. Wish of MichealW (Discord, 2.12.).
+- Test repo: KIRRE PR #27 (old patches sound the same; new params `dl_rtime`, `dl_mono`; on the FADERS page).
+- Next: when KIRRE is green, roll out to the synths with a simple delay. NOT ARIA (diffusion delay) and NOT MATRATZE
+  (own delays). Panel controls stay; the extra options go to a fader page or a small "DLY" pop-up.
+- `tools/sync.sh` now finds the plain-C headers wherever a plugin keeps them.

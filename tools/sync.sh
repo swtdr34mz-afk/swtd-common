@@ -7,14 +7,15 @@ check=0; [ "${1:-}" = "--check" ] && { check=1; shift; }
 [ $# -gt 0 ] || { echo "usage: $0 [--check] <plugin-folder>..."; exit 2; }
 rc=0
 for p in "$@"; do
-  for f in SwtdHelp.h swtd_vcm.h; do
-    dst="$p/src/$f"
+  # SwtdHelp.h lives in src/; the plain-C headers wherever the plugin keeps its engine (dsp/, src/ ...)
+  for f in SwtdHelp.h swtd_vcm.h swtd_delay.h; do
+    if [ $f = SwtdHelp.h ]; then dst="$p/src/$f"
+    else dst="$(find "$p" -name "$f" -not -path '*/build*' -not -path '*/.git/*' | head -1)"; fi
+    if [ -z "$dst" ]; then echo "none     $p/.../$f (not used there yet)"; continue; fi
     if [ $check = 1 ]; then
-      if cmp -s "$here/$f" "$dst"; then echo "ok       $dst"
-      elif [ ! -e "$dst" ] && [ "$f" = swtd_vcm.h ]; then echo "none     $dst (no VCM yet)"
-      else echo "differs  $dst"; rc=1; fi
+      if cmp -s "$here/$f" "$dst"; then echo "ok       $dst"; else echo "differs  $dst"; rc=1; fi
     else
-      mkdir -p "$p/src"; cp "$here/$f" "$dst"; echo "updated  $dst"
+      mkdir -p "$(dirname "$dst")"; cp "$here/$f" "$dst"; echo "updated  $dst"
     fi
   done
   # the phone remote: only into plugins that already have it
