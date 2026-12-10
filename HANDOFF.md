@@ -29,6 +29,10 @@
   left (R = L, 3/4, 2/3, 1/2, 1/3, 1/4, 4/3, 3/2, 2x), MONO. Per-sample `swtd_delay_tick` gives the wet signal only;
   each plugin keeps its own mix and level. Wish of MichealW (Discord, 2.12.).
 - Test repo: KIRRE PR #27 (old patches sound the same; new params `dl_rtime`, `dl_mono`; on the FADERS page).
-- Next: when KIRRE is green, roll out to the synths with a simple delay. NOT ARIA (diffusion delay) and NOT MATRATZE
-  (own delays). Panel controls stay; the extra options go to a fader page or a small "DLY" pop-up.
+- KIRRE released with it (10.12.). No separate rollout round: take the delay along whenever one of these synths is opened
+  anyway (synth pass, facelift), and only if it has a simple delay: JEIN, SUEDPOL 1A, SUPERLOVA, UNFASSBAR M, HERRIN,
+  SUPER GEMEIN, HARTERMIST, DURST, OASE, SCHULTZ (Poly Evolver from the start, if it gets a delay).
+  NEVER in: PROBLEM 6, REEVES, PROBLEM 12, F1VE, CRUISE (ARIA), MATRATZE, TREEGONE, DR34MLESS, SOLARIUM-23A,
+  KONSEQUENT 73, PIPAPO, SCH1T, YR-1998, FIKH-ST, DROHNE, COLLAPSE (decided 10.12.).
+  Panel controls stay; the extra options go to a fader page or a small "DLY" pop-up.
 - `tools/sync.sh` now finds the plain-C headers wherever a plugin keeps them.
