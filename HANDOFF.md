@@ -32,3 +32,6 @@
 - Next: when KIRRE is green, roll out to the synths with a simple delay. NOT ARIA (diffusion delay) and NOT MATRATZE
   (own delays). Panel controls stay; the extra options go to a fader page or a small "DLY" pop-up.
 - `tools/sync.sh` now finds the plain-C headers wherever a plugin keeps them.
+- GUI rule for the rollout (asked 10.12.): on every fader page/pop-up touched, a lit LED's glow must fade out round,
+  never be cut at its component's edge (KIRRE: PLeds got a PAD of room + hitTest), and no list window may stand over
+  its section's edge. Check every synth's fader page for both while adding the delay options.
