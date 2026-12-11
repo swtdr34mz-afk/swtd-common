@@ -7,8 +7,8 @@ check=0; [ "${1:-}" = "--check" ] && { check=1; shift; }
 [ $# -gt 0 ] || { echo "usage: $0 [--check] <plugin-folder>..."; exit 2; }
 rc=0
 for p in "$@"; do
-  # SwtdHelp.h lives in src/; the plain-C headers wherever the plugin keeps its engine (dsp/, src/ ...)
-  for f in SwtdHelp.h swtd_vcm.h swtd_delay.h SwtdWelcome.h; do
+  # SwtdHelp.h lives in src/ (SwtdPresets.h only where a plugin already has it - copy it into src/ the first time); the plain-C headers wherever the plugin keeps its engine (dsp/, src/ ...)
+  for f in SwtdHelp.h swtd_vcm.h swtd_delay.h SwtdWelcome.h SwtdPresets.h; do
     if [ $f = SwtdHelp.h ]; then dst="$p/src/$f"
     else dst="$(find "$p" -name "$f" -not -path '*/build*' -not -path '*/.git/*' | head -1)"; fi
     if [ -z "$dst" ]; then echo "none     $p/.../$f (not used there yet)"; continue; fi
