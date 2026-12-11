@@ -47,3 +47,24 @@
   SÜDPOL 1A, CRUISE, KONSEQUENT 73, SOLARIUM-23A, DROHNE. Notes `<!-- no-announce -->`; one joint post
   (homepage announcements/2026-12-11-preset-folders.md) went out.
 - Not done: FIKH-ST (no user presets), HOLYMOLY (repo still empty: build it in from the start), MPC builds (own preset lists).
+
+## CPU pass (11.12.2026)
+
+Measured (cloud core, about half on a desktop PC), engine only:
+- Real presets: DURST avg 8 % / max 15 % (8-note chord); SUPER GEMEIN and HERRIN heaviest preset ~25 % at HIGH (2x inside, ECO exists).
+  The 79 % for DURST was a stress patch (all four mutants on STACK, 16 voices). REEVES/PIPAPO 25 % = 16-voice full load.
+- Idle (no note) before the pass: TIMEZONE 8 %, HERRIN 1.9 %, SUPER GEMEIN 1.6 %, MATRATZE 0.5 %, the others <= 0.2 %.
+
+Done (PRs, one collected Discord post `announcements/2026-12-11-cpu-pass.md`):
+- HYDRATE #59: panel redrew the whole window every frame while playing -> only displays/LEDs (pixel-identical; `HydrateShot --perftest`)
+- SOLARIUM-23A #58: plate editor repainted 15x/s for nothing
+- TIMEZONE #16, SUPER-GEMEIN #32, ULIS-DMNA #44: silence gate (no input/voice/key/arp, output < -120 dB for 0.5 s -> skip) and,
+  in the synths, parameter smoothing stops once converged. Demo WAVs bit-identical; each demo has an idle test now.
+
+Checked and fine: GUI repaint pattern in all other plugins; denormal guard everywhere; FX early-outs (KIRRE, SUPERLOVA); compiler
+flags (-fno-math-errno etc.) give nothing measurable.
+
+Open:
+- MATRATZE idle 0.5 %: no silence gate on purpose (a patched LFO may open the VCA again without a key)
+- Bigger engine gains would need SIMD across voices/sisters (DURST evalChain STACK, SUPER GEMEIN SUPER mode) - only if users complain
+- The silence gate + smoothing stop are the pattern for every new synth (same idea in other engines with per-sample all-parameter smoothing)
