@@ -5,6 +5,7 @@ Shared code for all swtdr34mz / SWTD AUDIO plugins. This repo is the one place w
 | File | What it is |
 |---|---|
 | `SwtdHelp.h` | Tooltips (`swtd::Tips`), the `?` button (`swtd::HelpButton`), `swtd::fitToScreen` and `swtd::ParamWatch` (display follows controller/automation moves), `swtd::ValueEntry` (Cmd/Ctrl-click a control and type its value) – the same in every plugin |
+| `SwtdFolder.h` | Where a plugin keeps the player's files: `swtd::folder::of("NAME")` = Documents/swtdr34mz/NAME (AppData when Documents is blocked); an old Documents/NAME moves in by itself, once |
 | `SwtdWelcome.h` | The first start of a synth (`welcome::firstRun`, `welcome::Card`): a new player gets a one-time welcome card (an instrument to learn: INIT PATCH, three SIGNATURE sounds, share on Discord); a player who had the plugin before gets the old factory bank kept as their own programs. Template: F1VE 1.10 |
 | `swtd_vcm.h` | VCM (Voice Component Modeling): every voice its own small, fixed deviations (pitch, cutoff, resonance, envelope times, level), one amount 0..1 (0 = off), plain C – for C engines and C++ alike |
 
