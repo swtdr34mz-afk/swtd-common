@@ -36,3 +36,14 @@
   KONSEQUENT 73, PIPAPO, SCH1T, YR-1998, FIKH-ST, DROHNE, COLLAPSE (decided 10.12.).
   Panel controls stay; the extra options go to a fader page or a small "DLY" pop-up.
 - `tools/sync.sh` now finds the plain-C headers wherever a plugin keeps them.
+
+# HANDOFF – preset folders (11.12.2026)
+
+- `SwtdPresets.h`: `scan()` reads the user preset folder with subfolders (any depth) as categories, loose first,
+  Legacy last; `addGrouped()` puts each category in its own submenu. Wish/bug from zappadave (Discord).
+- In 25 synths, one PR each ("Preset folders: subfolders show up as categories"): F1VE #49 (test), TREEGONE, PROBLEM 6
+  (P6 LIBRARY stays apart), REEVES/PROBLEM 12/SCHULTZ (had one level of banks already, now any depth), PIPAPO, JEIN,
+  SCH1T, KIRRE, HARTERMIST, SUPER GEMEIN, DURST, OASE, MATRATZE, HERRIN, YR-1998, DR34MLESS, SUPERLOVA, UNFASSBAR M,
+  SÜDPOL 1A, CRUISE, KONSEQUENT 73, SOLARIUM-23A, DROHNE. Notes `<!-- no-announce -->`; one joint post
+  (homepage announcements/2026-12-11-preset-folders.md) went out.
+- Not done: FIKH-ST (no user presets), HOLYMOLY (repo still empty: build it in from the start), MPC builds (own preset lists).
