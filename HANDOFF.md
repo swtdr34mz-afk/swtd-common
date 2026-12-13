@@ -1,3 +1,17 @@
+# HANDOFF – shared MIDI Learn (13.12.2026)
+
+## State
+- `SwtdMidiLearn.h` (header only, JUCE): right click → "MIDI Learn" / "Forget MIDI (CC n)", host menu below; saved by
+  parameter ID; learned CC before fixed CCs; MPE member channels untouched. In `tools/sync.sh` (→ `src/`). PR #25.
+- First plugin: OBERBUERGERMEISTER PR #9 (branch midi-learn). Wiring: processor inherits `swtd::MidiLearnHost`,
+  `midiLearn.handle(m, *this, mpeMember)` at the top of the CC handling, `save/load(state, *this)` around the APVTS
+  state, every `hostMenu()` body → `return swtd::MidiLearn::showMenu(c, e, p);`.
+
+## Next
+- Rollout only after the SysEx (no-syx-import: PIPAPO, JD-NEIN, SCHULTZ …) and HiDPI (hidpi-fit) PRs are merged;
+  check open PRs per repo first. Packages of ~10 repos, notes `<!-- no-announce -->`, one Discord post at the end.
+- Synths only (not drum machines/FX unless asked). MPC builds: add the header to `mpc/build.py`.
+
 # HANDOFF – VCM and CLAP rollout (10.12.2026)
 
 ## State
