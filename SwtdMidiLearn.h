@@ -14,7 +14,8 @@
  *              mpeMember: MPE on and the message on a member channel 2..16 - those CCs stay the note's)
  *   state:     midiLearn.save(state, *this) in getStateInformation, midiLearn.load(state, *this) in setStateInformation
  *              (state: the ValueTree that is written / read)
- *   editor:    the right click calls swtd::MidiLearn::showMenu(component, mouseEvent, param) instead of the host's menu.
+ *   editor:    the right click calls swtd::MidiLearn::showMenu(component, mouseEvent, param) instead of the host's menu
+ *              (showMenuFor(component, param) where the right click was already seen).
  */
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -147,11 +148,20 @@ public:
     {
         if (!e.mods.isPopupMenu())
             return false;
+        showMenuFor(c, p);
+        return true;
+    }
+
+    /* the same menu, for a plugin that has already seen the right click (no mouse event at hand) */
+    static void showMenuFor(juce::Component &c, juce::RangedAudioParameter *p)
+    {
         if (p == nullptr)
-            return true;
-        auto *ed = c.findParentComponentOfClass<juce::AudioProcessorEditor>();
+            return;
+        auto *ed = dynamic_cast<juce::AudioProcessorEditor *>(&c);
         if (ed == nullptr)
-            return true;
+            ed = c.findParentComponentOfClass<juce::AudioProcessorEditor>();
+        if (ed == nullptr)
+            return;
         auto *host = dynamic_cast<MidiLearnHost *>(ed->getAudioProcessor());
         std::unique_ptr<juce::HostProvidedContextMenu> hostMenu;
         if (auto *ctx = ed->getHostContext())
@@ -159,7 +169,7 @@ public:
         if (host == nullptr) {                           /* (a plugin not wired yet: the host's menu as before) */
             if (hostMenu)
                 hostMenu->showNativeMenu(ed->getMouseXYRelative());
-            return true;
+            return;
         }
         MidiLearn &ml = host->getMidiLearn();
         const int idx = p->getParameterIndex();
@@ -188,7 +198,6 @@ public:
                             } else if (r == ITEM_FORGET)
                                 ml.forget(idx);
                         });
-        return true;
     }
 
 private:
