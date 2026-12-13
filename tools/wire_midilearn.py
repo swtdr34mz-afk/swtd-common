@@ -1,11 +1,13 @@
 import re,sys,glob,os,shutil
-HDR=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","SwtdMidiLearn.h")
+HDR=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','SwtdMidiLearn.h')
 NOTE='- MIDI Learn in the plugin itself: right click on a control, "MIDI Learn", move a knob on your controller - works in every DAW (Ableton too) and the Standalone; "Forget MIDI" removes it; saved with the project <!-- no-announce -->\n'
 def addinc(s):
     if '"SwtdMidiLearn.h"' in s: return s
     return re.sub(r'(#include "[^"]+"\n)', r'\1#include "SwtdMidiLearn.h"\n', s, count=1)
 def run(r):
     log=[]
+    if 'midiLearn' in open(f'{r}/src/PluginProcessor.cpp').read():
+        print(r,'SKIP already wired'); return
     shutil.copy(HDR,f'{r}/src/SwtdMidiLearn.h')
     # processor header
     hf=f'{r}/src/PluginProcessor.h'; h=open(hf).read()
@@ -18,13 +20,16 @@ def run(r):
     mpe='mpeOn && m.getChannel() >= 2' if 'mpeOn' in s else 'false'
     m=re.search(r'^void \w+::handleMidi\(const juce::MidiMessage &m\)\n\{\n',s,re.M); assert m,'handleMidi'
     s=s[:m.end()]+f'    /* a learned CC comes first (the fixed CCs below skip it); an MPE note\'s own CCs stay the note\'s */\n    if (midiLearn.handle(m, *this, {mpe}))\n        return;\n'+s[m.end():]
-    n=s.count('    std::unique_ptr<juce::XmlElement> xml(state.createXml());'); assert n==1,('get',n)
-    s=s.replace('    std::unique_ptr<juce::XmlElement> xml(state.createXml());','    midiLearn.save(state, *this);\n    std::unique_ptr<juce::XmlElement> xml(state.createXml());')
+    g=[x for x in ('    std::unique_ptr<juce::XmlElement> xml(state.createXml());','    if (auto xml = state.createXml())') if s.count(x)==1]
+    assert g,'get'
+    s=s.replace(g[0],'    midiLearn.save(state, *this);\n'+g[0])
     if 'apvts.replaceState(state);' in s:
         assert s.count('apvts.replaceState(state);')==1
         s=s.replace('apvts.replaceState(state);','midiLearn.load(state, *this);\n    apvts.replaceState(state);')
         # fix indentation of inserted line to match
         s=re.sub(r'\n(\s*)midiLearn\.load\(state, \*this\);\n    apvts\.replaceState\(state\);', lambda mm:f'\n{mm.group(1)}midiLearn.load(state, *this);\n{mm.group(1)}apvts.replaceState(state);', s)
+    elif s.count('apvts.replaceState(juce::ValueTree::fromXml(copy));')==1:
+        s=re.sub(r'(\n(\s*))apvts\.replaceState\(juce::ValueTree::fromXml\(copy\)\);', lambda mm:f'{mm.group(1)}auto mlState = juce::ValueTree::fromXml(copy);{mm.group(1)}midiLearn.load(mlState, *this);{mm.group(1)}apvts.replaceState(mlState);', s)
     else:
         old='apvts.replaceState(juce::ValueTree::fromXml(*xml));'; assert s.count(old)==1,'set'
         s=re.sub(r'(\n(\s*))apvts\.replaceState\(juce::ValueTree::fromXml\(\*xml\)\);', lambda mm:f'{mm.group(1)}auto mlState = juce::ValueTree::fromXml(*xml);{mm.group(1)}midiLearn.load(mlState, *this);{mm.group(1)}apvts.replaceState(mlState);', s)
