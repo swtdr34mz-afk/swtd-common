@@ -20,12 +20,12 @@
 - Bug (zappadave, Discord): moved/deleted presets (Legacy) came back on every start. Cause: `SwtdFolder.h` `of()`
   copied everything the main folder lacked from the old Documents/AppData folder on EVERY start. Fix (#30): once only,
   mark `.old-folders-merged`; a main folder that exists already is just marked (it was filled before).
-- Rollout, one PR each, branch `fix/legacy-comes-back`, notes `<!-- no-announce -->`, packages of ~10:
-  done F1VE #68 (test, green); package 1 (merged): CRUISE DR34MLESS HARTERMIST HYDRATE JD-NEIN KIRRE Konsequent-37 Matratze OASE PIPAPO;
-  package 2 (8:30): PROBLEM-12 PROBLEM-6-VST REEVES SCHULTZ SUEDPOL-1A SUPER-GEMEIN SUPERLOVA TREEGONE ULIS-DMNA UNFASSBAR-M.
-  Open: COLLAPSE-VST DAMPF DOPPELKOPF DROHNE DRUMFRUIT FIKH-ST GALA_SH-1T HD-0815 HEXENKESSEL HOLYMOLY HOLZWEG
-  MF-FRANZB-R OBERBUERGERMEISTER PILSNER-23 SAUNA SCHALL-RAUM SOLARIUM-23A T000R TIMEZONE U-BOOT YR-1998.
-  Script: /home/claude/tools/apply.sh (copy header, note, PR) - lost with the session; it is clone + cp + note + PR.
+- Rollout, one PR each, branch `fix/legacy-comes-back`, notes `<!-- no-announce -->`: ALL 42 PRs opened (14.12.):
+  F1VE #68 (test); package 1 CRUISE DR34MLESS HARTERMIST HYDRATE JD-NEIN KIRRE Konsequent-37 Matratze OASE PIPAPO;
+  package 2 PROBLEM-12 PROBLEM-6-VST REEVES SCHULTZ SUEDPOL-1A SUPER-GEMEIN SUPERLOVA TREEGONE ULIS-DMNA UNFASSBAR-M;
+  package 3 DOPPELKOPF DROHNE FIKH-ST GALA_SH-1T HOLYMOLY HOLZWEG OBERBUERGERMEISTER SAUNA SOLARIUM-23A YR-1998;
+  package 4 (11:18) COLLAPSE-VST DAMPF DRUMFRUIT HD-0815 HEXENKESSEL MF-FRANZB-R PILSNER-23 SCHALL-RAUM T000R TIMEZONE U-BOOT.
+  Open: check that all merged/released; red builds fix on the same branch.
 - At the end: ONE joint Discord post (homepage announcements/, workflow "Discord post", channel vst).
 
 # HANDOFF – VCM and CLAP rollout (10.12.2026)
