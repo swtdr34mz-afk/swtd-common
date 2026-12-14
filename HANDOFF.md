@@ -126,3 +126,10 @@ Open:
 - MATRATZE idle 0.5 %: no silence gate on purpose (a patched LFO may open the VCA again without a key)
 - Bigger engine gains would need SIMD across voices/sisters (DURST evalChain STACK, SUPER GEMEIN SUPER mode) - only if users complain
 - The silence gate + smoothing stop are the pattern for every new synth (same idea in other engines with per-sample all-parameter smoothing)
+
+## AnalogOut.h and SwtdHw (14.12.2026)
+- `AnalogOut.h` (the output guard: warmth, NaN guard, limiter) is here; F1VE's version holds every change (`warm`
+  parameter, `tookNaN()`), both with defaults, so older callers behave as before. In the plugins it sits in `dsp/`, which
+  the MPC build flattens: there it stays a real copy, and `tools/use_common.py` keeps it at common's state.
+- `swtd-hw/SwtdHw.{h,cpp}` (the hardware link) is here; the plugins forward to it. Each plugin keeps its own
+  `swtd-hw/synths/*.json` (the synth it is modelled on).
