@@ -17,6 +17,11 @@
 
 # HANDOFF – Legacy presets came back (14.12.2026)
 
+- Release Mac upload refused for 7 releases (403 'update a release' from softprops/action-gh-release, which edits the
+  whole release before uploading). Fix: `tools/plain_release_upload.py` -> plain `gh release upload` (adds files only).
+  Applied in FIKH-ST SCHALL-RAUM TIMEZONE PROBLEM-12 OBERBUERGERMEISTER UNFASSBAR-M HD-0815 (PRs common/mac-download,
+  new patch releases). If it works there: roll out to all plugin repos (direct push to main, CI only).
+
 - Bug (zappadave, Discord): moved/deleted presets (Legacy) came back on every start. Cause: `SwtdFolder.h` `of()`
   copied everything the main folder lacked from the old Documents/AppData folder on EVERY start. Fix (#30): once only,
   mark `.old-folders-merged`; a main folder that exists already is just marked (it was filled before).
