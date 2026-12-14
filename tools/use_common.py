@@ -22,6 +22,7 @@ SHARED = {
     "SwtdGlass.h": "SwtdGlass.h", "swtd_vcm.h": "swtd_vcm.h", "swtd_delay.h": "swtd_delay.h", "swtd_hall.h": "swtd_hall.h",
     "SwtdRemote.cpp": "swtd-remote/SwtdRemote.cpp", "SwtdRemote.h": "swtd-remote/SwtdRemote.h",
     "SwtdRemotePage.inc": "swtd-remote/SwtdRemotePage.inc",
+    "AnalogOut.h": "AnalogOut.h", "SwtdHw.h": "swtd-hw/SwtdHw.h", "SwtdHw.cpp": "swtd-hw/SwtdHw.cpp",
 }
 FWD = "/* shared code: the real file is swtd-common's (the submodule common/) */\n"
 
