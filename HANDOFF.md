@@ -18,7 +18,12 @@
 - Not done (bigger, own task): swtd-common as submodule/FetchContent instead of copies; editor files split up;
   NaN engine reset and versioned sequence outside F1VE; preset scan still in the constructors.
 
-# HANDOFF – Legacy presets came back (14.12.2026)
+# HANDOFF – Legacy presets came back (14.12.2026) – DONE
+
+- DONE 14.12. 17:52: all 42 plugins released with the fix (Mac/Win/Linux complete), joint Discord post sent
+  (homepage announcements/2026-12-14-legacy-presets.md). Release upload is `gh release upload` in all 42 repos;
+  rule common/ = no Mac before merge is in all repos except T000R. New plugin repos: run tools/no_mac_premerge.py
+  and tools/plain_release_upload.py once.
 
 - Release Mac upload refused for 7 releases (403 'update a release' from softprops/action-gh-release, which edits the
   whole release before uploading). Fix: `tools/plain_release_upload.py` -> plain `gh release upload` (adds files only).
