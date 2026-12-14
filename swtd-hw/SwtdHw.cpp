@@ -3,7 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include "../src/SwtdFolder.h"
+#include "../SwtdFolder.h"
 
 namespace swtd::hw
 {
