@@ -50,7 +50,11 @@ def main():
             continue
         if p.read_text(errors="ignore").startswith(FWD):
             continue
-        if p.name in mpc:
+        if p.name in mpc or (mpc and rel.parts[0] in ("dsp", "engine")):
+            # the MPC build copies it (by name or its whole engine folder, flattened): a real copy, at common/'s state
+            src = root / "common" / SHARED[p.name]
+            if src.exists() and p.read_bytes() != src.read_bytes():
+                p.write_bytes(src.read_bytes())
             kept += 1
             out.append(f"kept (MPC build copies it): {rel}")
             continue
