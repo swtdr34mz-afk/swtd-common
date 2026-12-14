@@ -736,7 +736,11 @@ namespace swtd::remote
             juce::File (dump).replaceWithText (layoutJson() + "\nMISSING:" + missing.joinIntoString (",") + "\nSTATE:" + stateJson()
                                                + "\nCATALOG:" + catalogJson() + "\n");
         }
-        if (settings().getBoolValue ("enabled", false)) setEnabled (true);
+        // not at once: a plugin scan (Logic, auval) makes and drops instances, none of them should open a port
+        juce::Timer::callAfterDelay (2000, [this, a = alive]
+        {
+            if (a->load() && ! isEnabled() && settings().getBoolValue ("enabled", false)) setEnabled (true);
+        });
     }
 
     bool Remote::isEnabled() const { return server != nullptr && server->isRunning(); }
