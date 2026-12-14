@@ -11,7 +11,10 @@
 - Test repo F1VE #70 (also: NaN recovery in the engine, sequence saved as numbers with version 2, tests/proc_tests.cpp).
   Targeted: REEVES #76 (COMPARE crash), HYDRATE #74 (static qmap -> member, live wave atomics, reverse delay bound),
   TREEGONE #62 (clearImported index), SOLARIUM-23A #68 (split outputs NaN guard).
-- Rollout: packages of ~10, notes `<!-- no-announce -->`, ONE joint Discord post at the end.
+- Rollout DONE (14.12.2026, 17:50): all 40 PRs merged in 39 repos, releases complete (Win/Mac/Linux); joint Discord
+  post announcements/2026-12-14-stability-update.md (homepage #148, channel vst). Lesson: mpe reset after a brace-less
+  if/else broke 3 repos (caught before merge) - check braces when inserting lines by script. Next shared fixes: branch
+  `common/...` (no Mac before the merge).
 - Not done (bigger, own task): swtd-common as submodule/FetchContent instead of copies; editor files split up;
   NaN engine reset and versioned sequence outside F1VE; preset scan still in the constructors.
 
