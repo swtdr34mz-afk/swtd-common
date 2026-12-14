@@ -1,3 +1,20 @@
+# HANDOFF – code review fixes (14.12.2026)
+
+- Source: external code review (Simon). Fixes in this repo: PR #33 (remote `lastSeq` under lock, lockout per address,
+  key from std::random_device, server start 2 s after the instance is made; SwtdMidiLearn: host calls on a 30 Hz
+  message-thread timer with begin/endChangeGesture).
+- Scripts (in the session's /home/claude/tools, lost with it; rebuild from this list if needed):
+  common_fix.py (remote + midi learn + deferred start, patches each copy by pattern, idempotent),
+  proc_fix.py (applyProgram/applyPatch: params first, pendingSet last; processBlock try-lock; mpeHeld reset at
+  allOff/panic/prepare; state: programName + clamp), fx_fix.py (delay lines: O(1) clear via fill counter, 2 variants),
+  kbd_fix.py (drop keyboardState.processNextMidiBuffer where no editor uses it), pr.sh (branch fix/review-1412, notes, PR).
+- Test repo F1VE #70 (also: NaN recovery in the engine, sequence saved as numbers with version 2, tests/proc_tests.cpp).
+  Targeted: REEVES #76 (COMPARE crash), HYDRATE #74 (static qmap -> member, live wave atomics, reverse delay bound),
+  TREEGONE #62 (clearImported index), SOLARIUM-23A #68 (split outputs NaN guard).
+- Rollout: packages of ~10, notes `<!-- no-announce -->`, ONE joint Discord post at the end.
+- Not done (bigger, own task): swtd-common as submodule/FetchContent instead of copies; editor files split up;
+  NaN engine reset and versioned sequence outside F1VE; preset scan still in the constructors.
+
 # HANDOFF – Legacy presets came back (14.12.2026)
 
 - Bug (zappadave, Discord): moved/deleted presets (Legacy) came back on every start. Cause: `SwtdFolder.h` `of()`
