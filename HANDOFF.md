@@ -1,3 +1,18 @@
+# HANDOFF – plugins use swtd-common as a submodule (14.12.2026)
+
+- All 46 plugin repos have swtd-common as the git submodule `common/` (pinned); their old copies are one-line forwards
+  (`#include "../common/..."`), CI checks the submodule out. Pilot F1VE #71, then packages of ~10 on `common/use-submodule`.
+- Before: the copies had drifted (SwtdHelp.h 6 versions, SwtdRemote.cpp 4, SwtdMidiLearn.h 3, SwtdLink.h 2). What only lived
+  in plugins was brought here first: readable tooltip size (#40), FL Studio close wakes the remote (#40), newest SwtdLink.h (#41).
+- Script: tools/use_common.py (idempotent). Lessons: the MPC build flattens dsp/ - there the shared plain-C headers stay real
+  copies at common/'s state (SCH1T, HARTERMIST: swtd_vcm.h); PIPAPO's CI copy check now checks the forward; pluginval can
+  segfault by itself at the end of its fuzz test (DOPPELKOPF: passed on rerun); H4ND/T0X1C (older auto-merge.yml) need the
+  label `mac` to merge.
+- From now on: change shared code HERE, then move the submodule in the plugins (`git -C common checkout <commit>`, commit,
+  PR on a `common/...` branch, packages of ~10). No more tools/sync.sh copying.
+- Open: AnalogOut.h (6 repos, 3 versions) and SwtdHw.* (4 repos) are not in this repo yet; T0X1C sequencer lock (plan only);
+  full NaN reset outside F1VE.
+
 # HANDOFF – code review fixes (14.12.2026)
 
 - Source: external code review (Simon). Fixes in this repo: PR #33 (remote `lastSeq` under lock, lockout per address,
