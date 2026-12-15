@@ -21,7 +21,10 @@
   "## Unreleased" mention there) - fixed in sammel.sh (regex on the heading line), repos fixed by
   tools/fix_notes_1215.py in PRs FIKH-ST #42, GALA_SH-1T #56, YR-1998 #45 (common/notes-1215, automerge).
   Package 4 open with hold: COLLAPSE-VST #15, DAMPF #41, DRUMFRUIT #51, HD-0815 #30, HEXENKESSEL #46, MF-FRANZB-R #38,
-  PILSNER-23 #31, SCHALL-RAUM #26, T000R #38, TIMEZONE #22 (no ?, Ko-fi by hand). Next: crops -> Tom's OK -> unhold.
+  PILSNER-23 #31, SCHALL-RAUM #26, T000R #38, TIMEZONE #22 (no ?, Ko-fi by hand). Ko-fi fixed by hand (PILSNER kofiSide -1 left of SETUP, T000R 0.867, HEXENKESSEL 0.498,
+  DRUMFRUIT bar buttons 50 left + kofiNear(-1.5,0), SCHALL-RAUM got the new SwtdHelp.h); icons remade with short names
+  (colours.txt). Crops + icon sheet sent ~23:10. Next: Tom's OK -> unhold -> package 5. TIMEZONE: Ko-fi by hand later.
+- Packages 2/3 icons may still carry full names (colours.txt had only package 1) - check with Tom.
 - This session type: gh works only after add_repo REPO access=push (do NOT unset GH_TOKEN); branch delete is refused.
 - Icon names: Tom wants short names (vowels out, or a short word he picks: SÜD, GEMEIN, LOVA, P6) - propose, show sheet.
 - Lesson: an editor that sizes itself before addAndMakeVisible(help) never places the ? (SCHULTZ) - call resized() after.
