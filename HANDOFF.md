@@ -16,7 +16,12 @@
   HARTERMIST #57, HYDRATE #79 (kofiNear 0,1.25), JD-NEIN #66, Konsequent-37 #54, Matratze #25 (kofiAt left of preset),
   OASE #40 (kofiNear 3,0; no mac-load added - check), REEVES #81 (kofiNear 0,1.25).
 - PEEK (PIPAPO): push refused for this session (GitHub app access) - do last / ask Tom.
-- Next: Tom's OK -> remove hold. Package 2: PROBLEM-12 PROBLEM-6-VST SCHULTZ SUEDPOL-1A SUPER-GEMEIN SUPERLOVA
+- STAND 15.12. ~21:55: Paket 1 + 2 gemergt (released). Paket 3 PRs offen mit hold, Bilder an Tom: DOPPELKOPF #13,
+  DROHNE #17, FIKH-ST #41, GALA_SH-1T #55, HOLYMOLY #19, HOLZWEG #13, SAUNA #15, SOLARIUM-23A #71, YR-1998 #44, U-BOOT #11
+  (HOLZWEG/U-BOOT: 0.0.0 guard not added - anchor missing, check by hand). Next: Tom's OK -> remove hold, package 4.
+- Icon names: Tom wants short names (vowels out, or a short word he picks: SÜD, GEMEIN, LOVA, P6) - propose, show sheet.
+- Lesson: an editor that sizes itself before addAndMakeVisible(help) never places the ? (SCHULTZ) - call resized() after.
+- Packages left: PROBLEM-12 PROBLEM-6-VST SCHULTZ SUEDPOL-1A SUPER-GEMEIN SUPERLOVA
   TREEGONE ULIS-DMNA UNFASSBAR-M F1VE; 3: DOPPELKOPF DROHNE FIKH-ST GALA_SH-1T HOLYMOLY HOLZWEG SAUNA SOLARIUM-23A
   YR-1998 U-BOOT; 4: COLLAPSE-VST DAMPF DRUMFRUIT HD-0815 HEXENKESSEL MF-FRANZB-R PILSNER-23 SCHALL-RAUM T000R TIMEZONE;
   5: HERZRASEN GELENKBUSFAHRER KIRRE BA-55-VST FR4NKY DAUERWELLE DRECKSCHLEUDER + SWTD tools. 16 have no ? (Ko-fi
