@@ -1,3 +1,27 @@
+# HANDOFF – Sammel-PR 15.12.2026 (JUCE 8.0.15, mac-load, 0.0.0 guard, app icon, Ko-fi) – IN PROGRESS
+
+- One PR per repo, branch `common/sammel-1215` (no Mac before the merge), label `hold` until Tom OKs the Ko-fi crops.
+  Script: `tools/sammel.sh REPO` (clone to /home/claude/r/REPO, sammel_1215.py, common/ on main, CHANGES notes
+  `<!-- no-announce -->`, PR + hold). Needs `add_repo REPO access=push` first.
+- Ko-fi check: `tools/icon/kshot.py REPO` (Linux artifact -> screenshot, welcome card skipped), `kfind.py REPO...`
+  (finds the button by template kofi_tpl.png, crop /tmp/k/REPO.png; the number is rough - LOOK at the crop),
+  `kplace.py REPO kx ky d [side]` (nearest free place around the ?). Own place per plugin: `help.kofiSide(-1)`,
+  `help.kofiNear(dx, dy)` (in ? diameters), `help.kofiAt(cx, cy)` - right after addAndMakeVisible(help).
+- Icon colours: `tools/icon/colours.txt` (one per plugin, add new ones there, no doubles).
+- Pilot OBERBUERGERMEISTER #14 (branch sammel-1215, hold+mac): ? moved to 0.690, icon orange.
+- Package 1 (PRs open, hold, crops + icons sent to Tom 15.12. evening): CRUISE #57 (kofiSide -1), DR34MLESS #58,
+  HARTERMIST #57, HYDRATE #79 (kofiNear 0,1.25), JD-NEIN #66, Konsequent-37 #54, Matratze #25 (kofiAt left of preset),
+  OASE #40 (kofiNear 3,0; no mac-load added - check), REEVES #81 (kofiNear 0,1.25).
+- PEEK (PIPAPO): push refused for this session (GitHub app access) - do last / ask Tom.
+- Next: Tom's OK -> remove hold. Package 2: PROBLEM-12 PROBLEM-6-VST SCHULTZ SUEDPOL-1A SUPER-GEMEIN SUPERLOVA
+  TREEGONE ULIS-DMNA UNFASSBAR-M F1VE; 3: DOPPELKOPF DROHNE FIKH-ST GALA_SH-1T HOLYMOLY HOLZWEG SAUNA SOLARIUM-23A
+  YR-1998 U-BOOT; 4: COLLAPSE-VST DAMPF DRUMFRUIT HD-0815 HEXENKESSEL MF-FRANZB-R PILSNER-23 SCHALL-RAUM T000R TIMEZONE;
+  5: HERZRASEN GELENKBUSFAHRER KIRRE BA-55-VST FR4NKY DAUERWELLE DRECKSCHLEUDER + SWTD tools. 16 have no ? (Ko-fi
+  needs a place by hand): BR41NROD CL0N3 D4WN GELENKBUSFAHRER KIRRE M1CR0 PUMP3 R3PL1C4 R3W1ND SL1D3 SUPER-GEMEIN
+  SYNC0P T0X1C TIMEZONE V0LN4 V0LT.
+- Then by hand: toggle fix (template SUPER GEMEIN #38), resonance whistle (template PROBLEM-6-VST #97; list in the
+  Wochenplan item sammel-pr-1215), HEXENKESSEL encoder hitTest. At the end ONE Discord post.
+
 # HANDOFF – plugins use swtd-common as a submodule (14.12.2026)
 
 - All 46 plugin repos have swtd-common as the git submodule `common/` (pinned); their old copies are one-line forwards
