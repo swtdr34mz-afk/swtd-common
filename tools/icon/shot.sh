@@ -1,8 +1,9 @@
 #!/bin/bash
-# shot.sh <standalone-binary> <out.png> : start it in a virtual screen, wait, take the whole screen
+# shot.sh <standalone-binary> <out.png> [wait-s] [welcome-name] : (the welcome card is marked seen first) start it in a virtual screen, wait, take the whole screen
 b="$1"; out="$2"; n=$((RANDOM % 400 + 100))
 Xvfb :$n -screen 0 2560x1440x24 >/dev/null 2>&1 & xp=$!
-sleep 1; HOME=$(mktemp -d) DISPLAY=:$n timeout 40 "$b" >/dev/null 2>&1 & ap=$!
+h=$(mktemp -d); nm=$(basename "$b"); for x in "$nm" "${nm^^}" "${4:-}"; do [ -n "$x" ] && mkdir -p "$h/.config/$x" && echo seen > "$h/.config/$x/welcome.txt"; done
+sleep 1; HOME=$h DISPLAY=:$n timeout 40 "$b" >/dev/null 2>&1 & ap=$!
 sleep ${3:-12}; DISPLAY=:$n import -window root "$out" 2>/dev/null
 kill $ap $xp 2>/dev/null; wait 2>/dev/null
 python3 - "$out" <<'PY'
