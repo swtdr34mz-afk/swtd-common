@@ -53,7 +53,7 @@ if b.exists():
         shell: bash
         run: |
           set -e
-          ditto -x -k {A}-macOS.zip .
+          z=$(ls {A}-*macOS.zip | head -1); ditto -x -k "$z" .
           d={A}-macOS
           uname -m; lipo -info "$d/{V}.vst3/Contents/MacOS/{V}"
           codesign --verify --deep --strict "$d/{V}.vst3"
