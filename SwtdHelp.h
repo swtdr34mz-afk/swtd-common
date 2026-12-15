@@ -375,6 +375,59 @@ private:
    Its place is the same in every plugin: right beside the PHONE button (placeBesidePhone), or - a plugin without
    PHONE - in the window's top right corner (placeCorner). onChange: called after a switch was flipped (a plugin with
    section zoom shows or hides its sections' tabs there). */
+/* ------------------------------------------------------------------------------------------------ the Ko-fi button --- */
+/* A small round button beside the "?" (HelpButton puts it there by itself): the coffee cup of the homepage in Ko-fi
+   amber, a click opens ko-fi.com/swtdr34mz. Same size and ring as the "?". */
+class KofiButton : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    static constexpr const char *url = "https://ko-fi.com/swtdr34mz";
+    KofiButton()
+    {
+        setTooltip("KO-FI\nEverything stays free. A coffee helps keep it going.");
+        setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        setTitle("Ko-fi"); setDescription("Buy me a coffee on Ko-fi (opens the browser)");
+        setWantsKeyboardFocus(false);
+    }
+    void paint(juce::Graphics &g) override
+    {
+        const juce::Colour amber(0xffffb627);
+        auto r = getLocalBounds().toFloat().reduced(1.0f);
+        float d = juce::jmin(r.getWidth(), r.getHeight());
+        auto c = r.withSizeKeepingCentre(d, d);
+        if (over) { g.setColour(amber.withAlpha(0.22f)); g.fillEllipse(c.expanded(0.5f)); }
+        g.setColour(juce::Colour(0xff0b1012).withAlpha(over ? 1.0f : 0.85f)); g.fillEllipse(c.reduced(over ? 1.0f : 0.0f));
+        g.setColour(amber.withAlpha(over ? 1.0f : 0.8f)); g.drawEllipse(c.reduced(0.6f), 1.2f);
+        /* the homepage's cup (viewBox 16 x 14), centred, about half the button wide */
+        const float w = d * 0.52f, h = w * 14.0f / 16.0f;
+        auto box = c.withSizeKeepingCentre(w, h).translated(d * 0.02f, d * 0.02f);
+        auto tf = juce::AffineTransform::scale(w / 16.0f, h / 14.0f).translated(box.getX(), box.getY());
+        juce::Path cup;
+        cup.startNewSubPath(1, 3); cup.lineTo(12, 3); cup.lineTo(12, 8);
+        cup.quadraticTo(12, 12, 8, 12); cup.lineTo(5, 12); cup.quadraticTo(1, 12, 1, 8); cup.closeSubPath();
+        juce::Path handle;
+        handle.startNewSubPath(12, 4.5f); handle.lineTo(13.2f, 4.5f);
+        handle.quadraticTo(15.0f, 4.5f, 15.0f, 6.3f); handle.quadraticTo(15.0f, 8.1f, 13.2f, 8.1f); handle.lineTo(12, 8.1f);
+        juce::Path heart;
+        heart.startNewSubPath(6.5f, 9.6f); heart.lineTo(4.6f, 7.8f);
+        heart.quadraticTo(4.0f, 6.6f, 5.4f, 6.3f); heart.quadraticTo(6.2f, 6.2f, 6.5f, 6.9f);
+        heart.quadraticTo(6.8f, 6.2f, 7.6f, 6.3f); heart.quadraticTo(9.0f, 6.6f, 8.4f, 7.8f); heart.closeSubPath();
+        g.setColour(amber.withAlpha(over ? 1.0f : 0.9f));
+        g.fillPath(cup, tf);
+        g.strokePath(handle, juce::PathStrokeType(1.6f * w / 16.0f), tf);
+        g.setColour(juce::Colour(0xff0b1012));
+        g.fillPath(heart, tf);
+    }
+    void mouseEnter(const juce::MouseEvent &) override { over = true; repaint(); }
+    void mouseExit(const juce::MouseEvent &) override { over = false; repaint(); }
+    void mouseUp(const juce::MouseEvent &e) override
+    {
+        if (getLocalBounds().contains(e.getPosition()) && !e.mods.isPopupMenu()) juce::URL(url).launchInDefaultBrowser();
+    }
+private:
+    bool over = false;
+};
+
 class HelpButton : public juce::Component, public juce::SettableTooltipClient
 {
 public:
@@ -396,6 +449,14 @@ public:
             float W = (float)p->getWidth(), H = (float)p->getHeight(), s = juce::jmax(16.0f, d * W);
             setBounds(juce::Rectangle<float>(s, s).withCentre({ cx * W, cy < 0.0f ? -cy * W : cy * H }).toNearestInt());
             toFront(false);
+            /* the Ko-fi button beside it: to the right if there is room, else to the left */
+            if (kofi.getParentComponent() != p) p->addAndMakeVisible(kofi);
+            const int gap = juce::jmax(4, (int)std::lround(s * 0.3f));
+            auto k = getBounds().translated(getWidth() + gap, 0);
+            if (k.getRight() > p->getWidth() - 2) k = getBounds().translated(-(getWidth() + gap), 0);
+            kofi.setBounds(k);
+            kofi.setVisible(isVisible());
+            kofi.toFront(false);
         }
     }
     /* the standard place: right beside the PHONE button, as tall as it; phone: its bounds in the panel's own
@@ -426,6 +487,8 @@ public:
         if (man != nullptr) { m.addItem(4, "Manual"); m.addItem(1, "Manual online (with pictures)"); }
         else m.addItem(1, "Open the manual");
         m.addItem(2, "Tooltips", true, HelpSettings::tips());
+        m.addSeparator();
+        m.addItem(5, "Support me on Ko-fi");
         if (zoomItem) m.addItem(3, "Section zoom", true, HelpSettings::zoom());
         juce::String s = slug;
         juce::Component::SafePointer<HelpButton> self(this);
@@ -433,11 +496,15 @@ public:
             if (r == 1) juce::URL("https://swtdr34mz-afk.github.io/manuals/" + s + "/").launchInDefaultBrowser();
             if (r == 4 && self != nullptr) ManualView::show(*self, self->man, self->manName);
             if (r == 2) HelpSettings::setTips(!HelpSettings::tips());
+            if (r == 5) juce::URL(KofiButton::url).launchInDefaultBrowser();
             if (r == 3) HelpSettings::setZoom(!HelpSettings::zoom());
             if ((r == 2 || r == 3) && self != nullptr && self->onChange) self->onChange();
         });
     }
+    void visibilityChanged() override { kofi.setVisible(isVisible()); }
+    KofiButton &kofiButton() { return kofi; }
 private:
+    KofiButton kofi;
     juce::String slug, manName;
     const ManLine *man = nullptr;
     bool over = false, zoomItem = false;
