@@ -432,6 +432,10 @@ class HelpButton : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     HelpButton &withZoom(bool has = true) { zoomItem = has; return *this; }   /* the plugin has section zoom */
+    /* the Ko-fi button's own place (centre, same fractions as place()) where beside the "?" would touch the panel;
+       side = -1: always left of the "?", +1: always right, 0: right if there is room */
+    HelpButton &kofiAt(float cx, float cy) { kofiCx = cx; kofiCy = cy; return *this; }
+    HelpButton &kofiSide(int side) { kofiDir = side; return *this; }
     /* the built-in manual (src/ManualText.h's kManual, mantext.py): "Manual" opens it in the plugin, offline */
     HelpButton &withManual(const ManLine *lines, juce::String name) { man = lines; manName = std::move(name); return *this; }
     std::function<void()> onChange;
@@ -453,7 +457,8 @@ public:
             if (kofi.getParentComponent() != p) p->addAndMakeVisible(kofi);
             const int gap = juce::jmax(4, (int)std::lround(s * 0.3f));
             auto k = getBounds().translated(getWidth() + gap, 0);
-            if (k.getRight() > p->getWidth() - 2) k = getBounds().translated(-(getWidth() + gap), 0);
+            if (kofiDir < 0 || (kofiDir == 0 && k.getRight() > p->getWidth() - 2)) k = getBounds().translated(-(getWidth() + gap), 0);
+            if (kofiCx >= 0.0f) k = getBounds().withCentre(juce::Point<float>(kofiCx * W, kofiCy < 0.0f ? -kofiCy * W : kofiCy * H).toInt());
             kofi.setBounds(k);
             kofi.setVisible(isVisible());
             kofi.toFront(false);
@@ -505,6 +510,8 @@ public:
     KofiButton &kofiButton() { return kofi; }
 private:
     KofiButton kofi;
+    float kofiCx = -1.0f, kofiCy = 0.0f;
+    int kofiDir = 0;
     juce::String slug, manName;
     const ManLine *man = nullptr;
     bool over = false, zoomItem = false;
