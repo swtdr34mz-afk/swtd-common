@@ -16,9 +16,13 @@
   HARTERMIST #57, HYDRATE #79 (kofiNear 0,1.25), JD-NEIN #66, Konsequent-37 #54, Matratze #25 (kofiAt left of preset),
   OASE #40 (kofiNear 3,0; no mac-load added - check), REEVES #81 (kofiNear 0,1.25).
 - PEEK (PIPAPO): push refused for this session (GitHub app access) - do last / ask Tom.
-- STAND 15.12. ~21:55: Paket 1 + 2 gemergt (released). Paket 3 PRs offen mit hold, Bilder an Tom: DOPPELKOPF #13,
-  DROHNE #17, FIKH-ST #41, GALA_SH-1T #55, HOLYMOLY #19, HOLZWEG #13, SAUNA #15, SOLARIUM-23A #71, YR-1998 #44, U-BOOT #11
-  (HOLZWEG/U-BOOT: 0.0.0 guard not added - anchor missing, check by hand). Next: Tom's OK -> remove hold, package 4.
+- STAND 15.12. ~22:10: Paket 1-3 gemergt (SOLARIUM-23A #71 by hand: automerge on unlabel had an empty RUN id).
+  FIKH-ST/GALA_SH-1T/YR-1998 made no release: sammel.sh had put the notes into the CHANGES intro (it matched the
+  "## Unreleased" mention there) - fixed in sammel.sh (regex on the heading line), repos fixed by
+  tools/fix_notes_1215.py in PRs FIKH-ST #42, GALA_SH-1T #56, YR-1998 #45 (common/notes-1215, automerge).
+  Package 4 open with hold: COLLAPSE-VST #15, DAMPF #41, DRUMFRUIT #51, HD-0815 #30, HEXENKESSEL #46, MF-FRANZB-R #38,
+  PILSNER-23 #31, SCHALL-RAUM #26, T000R #38, TIMEZONE #22 (no ?, Ko-fi by hand). Next: crops -> Tom's OK -> unhold.
+- This session type: gh works only after add_repo REPO access=push (do NOT unset GH_TOKEN); branch delete is refused.
 - Icon names: Tom wants short names (vowels out, or a short word he picks: SÜD, GEMEIN, LOVA, P6) - propose, show sheet.
 - Lesson: an editor that sizes itself before addAndMakeVisible(help) never places the ? (SCHULTZ) - call resized() after.
 - Packages left: PROBLEM-12 PROBLEM-6-VST SCHULTZ SUEDPOL-1A SUPER-GEMEIN SUPERLOVA
