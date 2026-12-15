@@ -21,7 +21,9 @@ if not bins: print(R,"NO-STANDALONE"); sys.exit()
 shot=f"/tmp/k/{R}_full.png"
 if os.path.exists(shot) and '--keep' in sys.argv: pass
 if "--keep" in sys.argv and os.path.exists(shot): o=""
-else: o=subprocess.run(["bash","/home/claude/swtd-common/tools/icon/shot.sh",bins[0],shot,"15",R.upper()],capture_output=True,text=True).stdout
+else:
+    wn=re.search(r'welcome::(?:pending|firstRun)\("([^"]+)"',"".join(open(f,errors="ignore").read() for f in glob.glob(f"/home/claude/r/{R}/src/**/*.cpp",recursive=True)))
+    o=subprocess.run(["bash","/home/claude/swtd-common/tools/icon/shot.sh",bins[0],shot,"15",wn.group(1) if wn else R.upper()],capture_output=True,text=True).stdout
 if "EMPTY" in o or not os.path.exists(shot): print(R,"EMPTY-SHOT"); sys.exit()
 im=Image.open(shot).convert("RGB"); W,H=im.size
 src="".join(open(f,errors="ignore").read() for f in glob.glob(f"/home/claude/r/{R}/src/**/*.cpp",recursive=True))
