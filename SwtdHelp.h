@@ -436,6 +436,8 @@ public:
        side = -1: always left of the "?", +1: always right, 0: right if there is room */
     HelpButton &kofiAt(float cx, float cy) { kofiCx = cx; kofiCy = cy; return *this; }
     HelpButton &kofiSide(int side) { kofiDir = side; return *this; }
+    /* or relative to the "?": its centre moved by (dx, dy) diameters of the "?" (scales and skins along with it) */
+    HelpButton &kofiNear(float dx, float dy) { kofiDx = dx; kofiDy = dy; kofiRel = true; return *this; }
     /* the built-in manual (src/ManualText.h's kManual, mantext.py): "Manual" opens it in the plugin, offline */
     HelpButton &withManual(const ManLine *lines, juce::String name) { man = lines; manName = std::move(name); return *this; }
     std::function<void()> onChange;
@@ -458,6 +460,7 @@ public:
             const int gap = juce::jmax(4, (int)std::lround(s * 0.3f));
             auto k = getBounds().translated(getWidth() + gap, 0);
             if (kofiDir < 0 || (kofiDir == 0 && k.getRight() > p->getWidth() - 2)) k = getBounds().translated(-(getWidth() + gap), 0);
+            if (kofiRel) k = getBounds().translated((int)std::lround(kofiDx * s), (int)std::lround(kofiDy * s));
             if (kofiCx >= 0.0f) k = getBounds().withCentre(juce::Point<float>(kofiCx * W, kofiCy < 0.0f ? -kofiCy * W : kofiCy * H).toInt());
             kofi.setBounds(k);
             kofi.setVisible(isVisible());
@@ -512,6 +515,8 @@ private:
     KofiButton kofi;
     float kofiCx = -1.0f, kofiCy = 0.0f;
     int kofiDir = 0;
+    float kofiDx = 0.0f, kofiDy = 0.0f;
+    bool kofiRel = false;
     juce::String slug, manName;
     const ManLine *man = nullptr;
     bool over = false, zoomItem = false;
