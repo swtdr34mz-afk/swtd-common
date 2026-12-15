@@ -4,7 +4,7 @@
 import sys,os,re,subprocess,json,glob,pathlib,shutil
 from PIL import Image,ImageFilter
 R=sys.argv[1]; br=sys.argv[2] if len(sys.argv)>2 else "common/sammel-1215"; O="swtdr34mz-afk"
-env=dict(os.environ); env.pop("GH_TOKEN",None)
+env=dict(os.environ); pass
 def gh(*a): return subprocess.check_output(["gh","api",*a],text=True,env=env)
 runs=json.loads(gh(f"repos/{O}/{R}/actions/runs?branch={br}&per_page=10"))["workflow_runs"]
 art=None

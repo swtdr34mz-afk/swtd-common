@@ -16,7 +16,7 @@ import sys,re,pathlib
 p=pathlib.Path("CHANGES.md")
 if not p.exists(): sys.exit()
 t=p.read_text(); out=sys.argv[1]; lines=[]
-src=" ".join(open(f).read() for f in pathlib.Path("src").rglob("*") if f.suffix in (".h",".cpp")) if pathlib.Path("src").exists() else ""
+src=" ".join(open(f).read() for f in pathlib.Path("src").rglob("*") if f.suffix in (".h",".cpp") and f.name!="SwtdHelp.h") if pathlib.Path("src").exists() else ""
 if "HelpButton" in src: lines.append('- New: a small Ko-fi button beside the ? (and "Support me on Ko-fi" in its menu). <!-- no-announce -->')
 if "icon" in out: lines.append("- New: the Mac app has its own icon. <!-- no-announce -->")
 if "JUCE" in out: lines.append("- Fix: built with JUCE 8.0.15 (window under Wine). <!-- no-announce -->")
