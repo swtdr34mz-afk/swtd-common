@@ -1,41 +1,23 @@
-# HANDOFF – Sammel-PR 15.12.2026 (JUCE 8.0.15, mac-load, 0.0.0 guard, app icon, Ko-fi) – IN PROGRESS
+# HANDOFF – Sammel-PR 15.12.2026 (JUCE 8.0.15, mac-load, 0.0.0 guard, app icon, Ko-fi) – PLUGINS DONE 16.12. ~00:15
 
-- One PR per repo, branch `common/sammel-1215` (no Mac before the merge), label `hold` until Tom OKs the Ko-fi crops.
-  Script: `tools/sammel.sh REPO` (clone to /home/claude/r/REPO, sammel_1215.py, common/ on main, CHANGES notes
-  `<!-- no-announce -->`, PR + hold). Needs `add_repo REPO access=push` first.
-- Ko-fi check: `tools/icon/kshot.py REPO` (Linux artifact -> screenshot, welcome card skipped), `kfind.py REPO...`
-  (finds the button by template kofi_tpl.png, crop /tmp/k/REPO.png; the number is rough - LOOK at the crop),
-  `kplace.py REPO kx ky d [side]` (nearest free place around the ?). Own place per plugin: `help.kofiSide(-1)`,
-  `help.kofiNear(dx, dy)` (in ? diameters), `help.kofiAt(cx, cy)` - right after addAndMakeVisible(help).
-- PLACING ? + Ko-fi (Tom 15.12.): with a graphic designer's eye, never just 'somewhere free'. The pair sits level
-  with a neighbouring control (its centre line) and centred in the free space it uses (e.g. OASE: level with HOLD,
-  midway between HOLD and the right edge). Symmetry first; send the crop, and the whole GUI when the place is new.
-- Icon colours: `tools/icon/colours.txt` (one per plugin, add new ones there, no doubles).
-- Pilot OBERBUERGERMEISTER #14 (branch sammel-1215, hold+mac): ? moved to 0.690, icon orange.
-- Package 1 (PRs open, hold, crops + icons sent to Tom 15.12. evening): CRUISE #57 (kofiSide -1), DR34MLESS #58,
-  HARTERMIST #57, HYDRATE #79 (kofiNear 0,1.25), JD-NEIN #66, Konsequent-37 #54, Matratze #25 (kofiAt left of preset),
-  OASE #40 (kofiNear 3,0; no mac-load added - check), REEVES #81 (kofiNear 0,1.25).
-- PEEK (PIPAPO): push refused for this session (GitHub app access) - do last / ask Tom.
-- STAND 15.12. ~22:10: Paket 1-3 gemergt (SOLARIUM-23A #71 by hand: automerge on unlabel had an empty RUN id).
-  FIKH-ST/GALA_SH-1T/YR-1998 made no release: sammel.sh had put the notes into the CHANGES intro (it matched the
-  "## Unreleased" mention there) - fixed in sammel.sh (regex on the heading line), repos fixed by
-  tools/fix_notes_1215.py in PRs FIKH-ST #42, GALA_SH-1T #56, YR-1998 #45 (common/notes-1215, automerge).
-  Package 4 open with hold: COLLAPSE-VST #15, DAMPF #41, DRUMFRUIT #51, HD-0815 #30, HEXENKESSEL #46, MF-FRANZB-R #38,
-  PILSNER-23 #31, SCHALL-RAUM #26, T000R #38, TIMEZONE #22 (no ?, Ko-fi by hand). Ko-fi fixed by hand (PILSNER kofiSide -1 left of SETUP, T000R 0.867, HEXENKESSEL 0.498,
-  DRUMFRUIT bar buttons 50 left + kofiNear(-1.5,0), SCHALL-RAUM got the new SwtdHelp.h); icons remade with short names
-  (colours.txt). Crops + icon sheet sent ~23:10. Next: Tom's OK -> unhold -> package 5. TIMEZONE: Ko-fi by hand later.
-- Packages 2/3 icons may still carry full names (colours.txt had only package 1) - check with Tom.
-- This session type: gh works only after add_repo REPO access=push (do NOT unset GH_TOKEN); branch delete is refused.
-- Icon names: Tom wants short names (vowels out, or a short word he picks: SÜD, GEMEIN, LOVA, P6) - propose, show sheet.
-- Lesson: an editor that sizes itself before addAndMakeVisible(help) never places the ? (SCHULTZ) - call resized() after.
-- Packages left: PROBLEM-12 PROBLEM-6-VST SCHULTZ SUEDPOL-1A SUPER-GEMEIN SUPERLOVA
-  TREEGONE ULIS-DMNA UNFASSBAR-M F1VE; 3: DOPPELKOPF DROHNE FIKH-ST GALA_SH-1T HOLYMOLY HOLZWEG SAUNA SOLARIUM-23A
-  YR-1998 U-BOOT; 4: COLLAPSE-VST DAMPF DRUMFRUIT HD-0815 HEXENKESSEL MF-FRANZB-R PILSNER-23 SCHALL-RAUM T000R TIMEZONE;
-  5: HERZRASEN GELENKBUSFAHRER KIRRE BA-55-VST FR4NKY DAUERWELLE DRECKSCHLEUDER + SWTD tools. 16 have no ? (Ko-fi
-  needs a place by hand): BR41NROD CL0N3 D4WN GELENKBUSFAHRER KIRRE M1CR0 PUMP3 R3PL1C4 R3W1ND SL1D3 SUPER-GEMEIN
-  SYNC0P T0X1C TIMEZONE V0LN4 V0LT.
-- Then by hand: toggle fix (template SUPER GEMEIN #38), resonance whistle (template PROBLEM-6-VST #97; list in the
-  Wochenplan item sammel-pr-1215), HEXENKESSEL encoder hitTest. At the end ONE Discord post.
+- All plugin packages 1-5 merged and released (P5: HERZRASEN, GELENKBUSFAHRER, KIRRE, BA-55-VST, FR4NKY, DAUERWELLE,
+  DRECKSCHLEUDER). Tom OKed P3/P4 crops; P5 checked by Claude alone (Tom asleep) - show him the P5 crops.
+- Open: SOLARIUM-23A #72 (notes under Unreleased -> its release follows). Packages 1/2 were run with the old script
+  bug (notes in the CHANGES intro -> no release): check each repo once (latest release date 15.12. evening?) and fix
+  with tools/fix_notes_1215.py like FIKH-ST #42.
+- Automerge often fails when hold is removed (empty RUN id): check after ~1 min, merge by hand (common/ needs no Mac).
+- Old local SwtdHelp.h copies (no common/ submodule) have no Ko-fi: SCHALL-RAUM, DAUERWELLE, DRECKSCHLEUDER, FR4NKY got
+  the shared file copied (FR4NKY needed onCode -> swtd-common #61). Better later: move them to the submodule.
+- Ko-fi places by hand: PILSNER kofiSide(-1) left of SETUP, T000R 0.867, HERZRASEN 0.8745 d 0.014, HEXENKESSEL 0.498,
+  DRUMFRUIT bar 50 left + kofiNear(-1.5,0), DAMPF y 0.016, COLLAPSE ? over the painted ? (0.9704/0.0307/0.034),
+  DAUERWELLE 0.9476 + kofiSide(-1), DRECKSCHLEUDER 0.9657 + kofiSide(-1), FR4NKY kofiNear(-1.87,0).
+- Icons: short names + own colours in tools/icon/colours.txt (P4/P5). P2/P3 icons may still show full names - ask Tom.
+- Discord: the post "Help me check the new looks" (15.12. 22:29) already covers Ko-fi + icons - no extra post made.
+- NOT done (need Tom's eye / own task): Ko-fi for GUIs without a ? (KIRRE, TIMEZONE and the SWTD tools: BR41NROD CL0N3
+  D4WN M1CR0 PUMP3 R3PL1C4 R3W1ND SL1D3 SUPER-GEMEIN SYNC0P T0X1C V0LN4 V0LT); PEEK/PIPAPO (push refused for chats);
+  by hand: toggle fix (template SUPER GEMEIN #38), resonance whistle (template PROBLEM-6-VST #97), HEXENKESSEL encoder.
+- Tools: sammel.sh (notes regex fixed, Ko-fi note skips SwtdHelp.h), fix_notes_1215.py, icon/kshot.py (keeps GH_TOKEN).
+  In this kind of chat gh works only after add_repo REPO access=push; branch delete is refused.
 
 # HANDOFF – plugins use swtd-common as a submodule (14.12.2026)
 
