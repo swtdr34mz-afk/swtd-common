@@ -16,6 +16,9 @@ m = re.search(r'juce_add_plugin\((\w+)', c); prod = re.search(r'PRODUCT_NAME\s+"
 name = prod.group(1) if prod else p.name
 if m and "ICON_BIG" not in c[m.start():m.start() + 4000]:
     colour = sys.argv[sys.argv.index("--colour") + 1] if "--colour" in sys.argv else None
+    if colour is None:   # the table first: one colour per plugin
+        for ln in (HERE / "icon/colours.txt").read_text().splitlines():
+            if ln.split()[:1] == [p.resolve().name]: colour = ln.split()[1]
     if colour is None:
         for cand in ("docs/panel.png", "docs/screenshot.png", "panel.png"):
             if os.path.exists(cand):

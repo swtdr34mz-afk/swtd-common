@@ -1,0 +1,11 @@
+# the app icon colour of each plugin (repo name), one each - check here before giving a new plugin its colour
+OBERBUERGERMEISTER #ff8c1a
+CRUISE #3dd4db
+DR34MLESS #d8b11f
+HARTERMIST #da752d
+HYDRATE #8fbf2f
+JD-NEIN #d89741
+Konsequent-37 #ff4d4d
+Matratze #4fa3ff
+OASE #02b0b8
+REEVES #c08c37
