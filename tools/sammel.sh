@@ -1,6 +1,6 @@
 #!/bin/bash
 # sammel.sh REPO : branch common/sammel-1215 with JUCE 8.0.15, mac-load, 0.0.0 guard, icon, common/ on main (Ko-fi), PR with hold
-set -e; unset GH_TOKEN; R=$1; O=swtdr34mz-afk; d=/home/claude/r/$R
+set -e; R=$1; O=swtdr34mz-afk; d=/home/claude/r/$R
 cd /home/claude/r; [ -d $d ] || git clone -q --depth 1 https://github.com/$O/$R $d
 cd $d
 open=$(gh api "repos/$O/$R/pulls?state=open" --jq '.[]|select(.head.ref|test("sammel"))|.number')
@@ -22,9 +22,11 @@ if "icon" in out: lines.append("- New: the Mac app has its own icon. <!-- no-ann
 if "JUCE" in out: lines.append("- Fix: built with JUCE 8.0.15 (window under Wine). <!-- no-announce -->")
 lines=[l for l in lines if l.split(". <!--")[0] not in t]
 if not lines: sys.exit()
-if "## Unreleased" not in t:
+u=re.search(r"^## Unreleased[^\n]*\n",t,re.M)   # the heading line, not a mention in the intro text
+if not u:
     m=re.search(r"^## ",t,re.M); i=m.start() if m else len(t); t=t[:i]+"## Unreleased\n\n"+t[i:]
-i=t.index("\n","## Unreleased" in t and t.index("## Unreleased"))+1
+    u=re.search(r"^## Unreleased[^\n]*\n",t,re.M)
+i=u.end()
 t=t[:i]+"\n".join(lines)+"\n"+t[i:]; p.write_text(t)
 PY
 git add -A; git diff --cached --quiet && { echo "$R: nothing to do"; exit 0; }
