@@ -7,6 +7,9 @@
   (finds the button by template kofi_tpl.png, crop /tmp/k/REPO.png; the number is rough - LOOK at the crop),
   `kplace.py REPO kx ky d [side]` (nearest free place around the ?). Own place per plugin: `help.kofiSide(-1)`,
   `help.kofiNear(dx, dy)` (in ? diameters), `help.kofiAt(cx, cy)` - right after addAndMakeVisible(help).
+- PLACING ? + Ko-fi (Tom 15.12.): with a graphic designer's eye, never just 'somewhere free'. The pair sits level
+  with a neighbouring control (its centre line) and centred in the free space it uses (e.g. OASE: level with HOLD,
+  midway between HOLD and the right edge). Symmetry first; send the crop, and the whole GUI when the place is new.
 - Icon colours: `tools/icon/colours.txt` (one per plugin, add new ones there, no doubles).
 - Pilot OBERBUERGERMEISTER #14 (branch sammel-1215, hold+mac): ? moved to 0.690, icon orange.
 - Package 1 (PRs open, hold, crops + icons sent to Tom 15.12. evening): CRUISE #57 (kofiSide -1), DR34MLESS #58,
