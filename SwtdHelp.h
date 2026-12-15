@@ -4,6 +4,11 @@
      does (the line comes from the plugin's manual, TipsText.h, made by the manual tools). The plugin gives it a
      finder: for the component under the mouse (and the mouse there), the control's parameter and/or its printed
      label. Anything else with a JUCE tooltip (setTooltip) shows that.
+   - Screen readers (NVDA, JAWS, VoiceOver, Narrator): the same finder also names every control for blind users.
+     swtd::Tips scans the editor with it (after a resize, and when a page or zoomed section opens) and lays an
+     invisible accessible control over each knob/switch it finds: its name (title), the manual's line (description),
+     its value as the plugin prints it, and arrow keys / Page / Home / End to change it. Real JUCE sliders, buttons and
+     combo boxes keep their own and only get the name and line. Nothing to do in the plugin.
    - swtd::ValueEntry: Cmd/Ctrl-click a control, type its value (Enter), Esc or a click elsewhere closes.
    - swtd::HelpButton: a small round "?" with: Open the manual (the homepage's /manuals/<slug>/), Tooltips on / off
      and, in a plugin with section zoom (help.withZoom()), Section zoom on / off. The switches are one setting for
@@ -71,6 +76,184 @@ struct Found {
     juce::String label;
 };
 
+/* ---------------------------------------------------------------------------------------- screen readers (blind users) --- */
+/* An invisible layer over the editor with one accessible "control" per parameter the finder finds on screen. It never takes
+   the mouse (the panel underneath gets every click as before) and draws nothing; it is only there for screen readers. */
+class ScreenReader : public juce::Component, private juce::Timer
+{
+public:
+    using Finder = std::function<Found(juce::Component &, juce::Point<int>)>;
+    using Text = std::function<bool(const Found &, juce::String &name, juce::String &line)>;
+
+    ScreenReader(juce::Component &ed, std::function<const Finder &()> finderOf, Text t)
+        : editor(ed), getFinder(std::move(finderOf)), text(std::move(t))
+    {
+        setInterceptsMouseClicks(false, true);
+        setTitle("Controls");
+        editor.addAndMakeVisible(this);
+        startTimer(700);
+    }
+    ~ScreenReader() override { stopTimer(); }
+    bool hitTest(int, int) override { return false; }          /* the mouse goes through, also for getComponentAt() */
+    void paint(juce::Graphics &) override {}
+
+private:
+    struct Value : juce::AccessibilityValueInterface {
+        explicit Value(juce::AudioProcessorParameter &p) : par(p) {}
+        juce::AudioProcessorParameter &par;
+        bool isReadOnly() const override { return false; }
+        double getCurrentValue() const override { return par.getValue(); }
+        juce::String getCurrentValueAsString() const override
+        {
+            auto t = par.getCurrentValueAsText().trim();
+            auto l = par.getLabel().trim();
+            return l.isNotEmpty() && !t.endsWithIgnoreCase(l) ? t + " " + l : t;
+        }
+        void setValue(double v) override { set(par, (float)v); }
+        void setValueAsString(const juce::String &s) override { set(par, par.getValueForText(s)); }
+        AccessibleValueRange getRange() const override { return { { 0.0, 1.0 }, step(par) }; }
+    };
+    static double step(juce::AudioProcessorParameter &p)
+    {
+        int n = p.getNumSteps();
+        return (n > 1 && n < 0x7fffffff && p.isDiscrete()) ? 1.0 / (n - 1) : 0.01;
+    }
+    static void set(juce::AudioProcessorParameter &p, float v)
+    {
+        v = juce::jlimit(0.0f, 1.0f, v);
+        p.beginChangeGesture(); p.setValueNotifyingHost(v); p.endChangeGesture();
+    }
+    static bool isToggle(juce::AudioProcessorParameter &p) { return p.isBoolean() || (p.isDiscrete() && p.getNumSteps() == 2); }
+
+    struct Ctl : juce::Component {
+        juce::AudioProcessorParameter &par;
+        explicit Ctl(juce::AudioProcessorParameter &p) : par(p)
+        {
+            setInterceptsMouseClicks(false, false);
+            setWantsKeyboardFocus(true);
+            setAccessible(true);
+        }
+        bool hitTest(int, int) override { return false; }
+        void paint(juce::Graphics &) override {}
+        void change(double to)
+        {
+            set(par, (float)to);
+            if (auto *h = getAccessibilityHandler()) h->notifyAccessibilityEvent(juce::AccessibilityEvent::valueChanged);
+        }
+        bool keyPressed(const juce::KeyPress &k) override
+        {
+            const int c = k.getKeyCode();
+            const double v = par.getValue(), s = step(par), big = juce::jmax(s, 0.1);
+            if (isToggle(par) && (c == juce::KeyPress::spaceKey || c == juce::KeyPress::returnKey)) { change(v > 0.5 ? 0.0 : 1.0); return true; }
+            if (c == juce::KeyPress::upKey || c == juce::KeyPress::rightKey) { change(v + s); return true; }
+            if (c == juce::KeyPress::downKey || c == juce::KeyPress::leftKey) { change(v - s); return true; }
+            if (c == juce::KeyPress::pageUpKey) { change(v + big); return true; }
+            if (c == juce::KeyPress::pageDownKey) { change(v - big); return true; }
+            if (c == juce::KeyPress::homeKey) { change(0.0); return true; }
+            if (c == juce::KeyPress::endKey) { change(1.0); return true; }
+            return false;
+        }
+        struct Handler : juce::AccessibilityHandler {
+            Handler(Ctl &c, bool toggle)
+                : juce::AccessibilityHandler(c, toggle ? juce::AccessibilityRole::toggleButton : juce::AccessibilityRole::slider,
+                      toggle ? juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [&c] { c.change(c.par.getValue() > 0.5f ? 0.0 : 1.0); })
+                                                           .addAction(juce::AccessibilityActionType::toggle, [&c] { c.change(c.par.getValue() > 0.5f ? 0.0 : 1.0); })
+                             : juce::AccessibilityActions(),
+                      juce::AccessibilityHandler::Interfaces { std::make_unique<Value>(c.par) }),
+                  ctl(c), tog(toggle) {}
+            Ctl &ctl; bool tog;
+            juce::AccessibleState getCurrentState() const override
+            {
+                auto s = juce::AccessibilityHandler::getCurrentState();
+                if (tog) { s = s.withCheckable(); if (ctl.par.getValue() > 0.5f) s = s.withChecked(); }
+                return s;
+            }
+        };
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<Handler>(*this, isToggle(par));
+        }
+    };
+
+    juce::Component &editor;
+    std::function<const Finder &()> getFinder;
+    Text text;
+    std::vector<std::unique_ptr<Ctl>> ctls;
+    juce::String shape;                               /* what the editor looked like at the last scan */
+    juce::String shapeNow;
+    int settle = 0;
+
+    /* the visible components (bounds in the editor): when this changes (resize, page, zoomed section), scan again */
+    void describeShape(juce::Component &c, int depth, juce::String &s)
+    {
+        if (depth > 3) return;
+        for (auto *ch : c.getChildren())
+            if (ch != this && ch->isVisible()) {
+                s << juce::String::toHexString((juce::int64)(juce::pointer_sized_int)ch) << editor.getLocalArea(ch, ch->getLocalBounds()).toString() << ";";
+                describeShape(*ch, depth + 1, s);
+            }
+    }
+    void timerCallback() override
+    {
+        if (getBounds() != editor.getLocalBounds()) setBounds(editor.getLocalBounds());
+        juce::String s; s << editor.getWidth() << "x" << editor.getHeight() << ";";
+        describeShape(editor, 0, s);
+        if (s != shapeNow) { shapeNow = s; settle = 0; return; }   /* still moving: wait until it rests */
+        if (s == shape || ++settle < 1) return;
+        shape = s;
+        scan();
+    }
+    void scan()
+    {
+        auto &finder = getFinder();
+        if (!finder) return;
+        struct Hit { juce::AudioProcessorParameter *p; juce::Rectangle<int> r; juce::String name, line; };
+        std::vector<Hit> hits;
+        const int st = 5;
+        for (int y = st / 2; y < editor.getHeight(); y += st)
+            for (int x = st / 2; x < editor.getWidth(); x += st) {
+                auto *c = editor.getComponentAt(x, y);
+                if (c == nullptr || c == this) continue;
+                Found f = finder(*c, c->getLocalPoint(&editor, juce::Point<int>(x, y)));
+                if (f.param == nullptr) continue;
+                if (dynamic_cast<juce::Slider *>(c) || dynamic_cast<juce::Button *>(c) || dynamic_cast<juce::ComboBox *>(c)) {
+                    if (c->getTitle().isEmpty()) {           /* a real JUCE control: only its name and line */
+                        juce::String n, l;
+                        if (text(f, n, l)) { c->setTitle(n); c->setDescription(l); c->setHelpText(l); }
+                    }
+                    continue;
+                }
+                juce::Rectangle<int> pt(x - st / 2, y - st / 2, st, st);
+                bool joined = false;
+                for (auto &h : hits)
+                    if (h.p == f.param && h.r.expanded(st * 2).intersects(pt)) { h.r = h.r.getUnion(pt); joined = true; break; }
+                if (!joined) {
+                    Hit h { f.param, pt, {}, {} };
+                    if (!text(f, h.name, h.line)) continue;
+                    hits.push_back(h);
+                }
+            }
+        ctls.clear();
+        std::stable_sort(hits.begin(), hits.end(), [](const Hit &a, const Hit &b) {   /* reading order: rows, then left to right */
+            if (std::abs(a.r.getCentreY() - b.r.getCentreY()) > 24) return a.r.getCentreY() < b.r.getCentreY();
+            return a.r.getX() < b.r.getX();
+        });
+        int order = 1;
+        for (auto &h : hits) {
+            auto c = std::make_unique<Ctl>(*h.p);
+            c->setTitle(h.name);
+            c->setDescription(h.line);
+            c->setHelpText(h.line);
+            c->setExplicitFocusOrder(order++);
+            c->setBounds(h.r);
+            addAndMakeVisible(*c);
+            ctls.push_back(std::move(c));
+        }
+        toFront(false);
+        if (auto *h = getAccessibilityHandler()) h->notifyAccessibilityEvent(juce::AccessibilityEvent::structureChanged);
+    }
+};
+
 class Tips : public juce::TooltipWindow
 {
 public:
@@ -83,6 +266,9 @@ public:
         juce::ignoreUnused(slug);
         setLookAndFeel(&look);
         setAlwaysOnTop(true);
+        if (editor != nullptr)
+            reader = std::make_unique<ScreenReader>(*editor, [this]() -> const Finder & { return finder; },
+                [this](const Found &f, juce::String &n, juce::String &l) { return nameAndLine(f, n, l, true); });
     }
     template <size_t N>
     Tips(juce::Component *editor, const char *slug, const TipText (&table)[N]) : Tips(editor, Finder(), slug, table) {}
@@ -102,14 +288,9 @@ public:
         if (finder) {
             auto pos = c.getMouseXYRelative();
             Found fd = finder(c, pos);
+            juce::String name, desc;
             if (fd.param != nullptr || fd.label.isNotEmpty()) {
-                juce::String full = fd.param != nullptr ? fd.param->getName(64).trim() : juce::String();
-                juce::String name = (fd.label.isNotEmpty() ? fd.label : full).replaceCharacters("\n", " ").trim();
-                juce::String desc = describe(name);
-                if (desc.isEmpty() && full.isNotEmpty()) desc = describe(full);
-                if (desc.isEmpty()) desc = generic(name);
-                if (desc.isEmpty() && full.isNotEmpty()) desc = generic(full);
-                if (desc.isEmpty() && (name.length() <= 2 || name.containsOnly("0123456789 ."))) return {};   /* ("1": says nothing) */
+                if (!nameAndLine(fd, name, desc)) return {};
                 return name.toUpperCase() + (desc.isNotEmpty() ? "\n" + desc : juce::String());
             }
         }
@@ -122,6 +303,24 @@ public:
             if (d.isNotEmpty()) t << "\n" << d;
         }
         return t;
+    }
+
+    /* a found control's name and the manual's line for it (false: nothing worth saying, e.g. a bare "1") */
+    bool nameAndLine(const Found &fd, juce::String &name, juce::String &desc, bool reader = false) const
+    {
+        juce::String full = fd.param != nullptr ? fd.param->getName(64).trim() : juce::String();
+        name = (fd.label.isNotEmpty() ? fd.label : full).replaceCharacters("\n", " ").trim();
+        desc = describe(name);
+        if (desc.isEmpty() && full.isNotEmpty()) desc = describe(full);
+        if (desc.isEmpty()) desc = generic(name);
+        if (desc.isEmpty() && full.isNotEmpty()) desc = generic(full);
+        if (desc.isEmpty() && (name.length() <= 2 || name.containsOnly("0123456789 ."))) {
+            if (!reader || full.length() <= 2) return false;          /* ("1": says nothing) */
+            name = full;                                             /* a screen reader still needs a name */
+        }
+        if (reader && fd.param != nullptr && full.isNotEmpty() && !name.equalsIgnoreCase(full) && full.length() > name.length())
+            name = name + " (" + full + ")";                         /* "CUTOFF (Filter 2 Cutoff)": which one */
+        return true;
     }
 
     /* a line for the controls every synth has, when the manual has none of its own (the last word decides) */
@@ -226,6 +425,7 @@ private:
     } look;
 
     Finder finder;
+    std::unique_ptr<ScreenReader> reader;          /* (after finder: it reads it) */
     juce::Rectangle<int> shownAt;                 /* where the tip was last drawn (in the editor) */
     void clearBehind(bool hidden)
     {
