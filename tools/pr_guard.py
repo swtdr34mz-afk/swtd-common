@@ -203,8 +203,8 @@ def report(rows):
     print(body)
     if DRY:
         return
-    found = gh(f"repos/{HOME_REPO}/issues?state=all&creator=&per_page=100", check=False) or []
-    iss = next((i for i in found if i["title"] == "PR guard" and "pull_request" not in i), None)
+    found = gh(f"repos/{HOME_REPO}/issues?state=all&per_page=100", check=False) or []
+    iss = next((i for i in sorted(found, key=lambda i: i["state"] != "open") if i["title"] == "PR guard" and "pull_request" not in i), None)
     if iss:
         gh("-X", "PATCH", f"repos/{HOME_REPO}/issues/{iss['number']}", "-f", f"body={body}", "-f", "state=open")
     else:
