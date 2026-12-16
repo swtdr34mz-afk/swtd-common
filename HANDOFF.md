@@ -4,7 +4,10 @@
 - Ko-fi button now in its own header SwtdKofi.h (swtd-common #72; SwtdHelp.h includes it); tools without common/ hold a
   copy. Buttons added + checked in real builds: KIRRE TIMEZONE SUPER-GEMEIN BR41NROD CL0N3 M1CR0 PUMP3 R3PL1C4 R3W1ND SL1D3
   SYNC0P T0X1C V0LN4 V0LT (all released). M1CR0/R3PL1C4 build.yml now skip the Discord post on <!-- no-announce -->.
-- Cup with a rim (common/ -> 637feca) rolled out: packages 2+3 done; package 4 OPEN (branch common/kofi-rim):
+- DONE 16.12. ~13:30: cup with a rim is in EVERY plugin repo (packages 2-6; local copies SCHALL-RAUM DAUERWELLE
+  DRECKSCHLEUDER FR4NKY now include SwtdKofi.h). OPEN only: effect AUs fail mac-load "Component Version -50"
+  (TIMEZONE, DRECKSCHLEUDER, SCHALL-RAUM; downloads complete) - Wochenplan 17.12.
+- (history) Cup with a rim (common/ -> 637feca) rolled out: packages 2+3 done; package 4 was (branch common/kofi-rim):
   OBERBUERGERMEISTER #15 Konsequent-37 #58 Matratze #26 GALA_SH-1T #57 FIKH-ST #43 YR-1998 #46 U-BOOT #12 HOLZWEG #14
   HOLYMOLY #20 SAUNA #16. NEXT packages 5/6: DROHNE DOPPELKOPF SOLARIUM-23A COLLAPSE-VST DAMPF DRUMFRUIT HD-0815
   HEXENKESSEL MF-FRANZB-R PILSNER-23 T000R HERZRASEN GELENKBUSFAHRER BA-55-VST; local SwtdHelp copies (SCHALL-RAUM
