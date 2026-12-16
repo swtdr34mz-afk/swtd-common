@@ -1,3 +1,19 @@
+# HANDOFF – Sammel-PR 16.12.2026 (morning)
+
+- Notes bug of the 15.12. rollout (notes above "## Unreleased" -> no release) found in 17 repos. Package 1 (HARTERMIST
+  HYDRATE CRUISE OASE ULIS-DMNA PROBLEM-12 TREEGONE SCHULTZ SUPERLOVA, branch common/notes-1215) merged + released, all
+  files. Package 2 (F1VE #76 PROBLEM-6-VST #100 REEVES #85 SUPER-GEMEIN #45 UNFASSBAR-M #50 SUEDPOL-1A #60 JD-NEIN #67
+  DR34MLESS #59, branch common/notes-kofi) open: also moves common/ to main (Ko-fi cup). Check merged + releases complete.
+- Ko-fi cup with a rim (Tom chose variant A): swtd-common #70, tested on F1VE #75 (looks right). OPEN: roll the submodule
+  move out to every other plugin repo (packages of ~10, branch common/kofi-rim, note `<!-- no-announce -->`); repos with a
+  local SwtdHelp.h copy (SCHALL-RAUM DAUERWELLE DRECKSCHLEUDER FR4NKY) need the copy updated. One Discord post at the end.
+- Ko-fi for GUIs without a ?: proposals sent to Tom (fresh shots from the current releases; placements in the chat
+  "Sammel-PR 3"): KIRRE TIMEZONE SUPER-GEMEIN BR41NROD CL0N3 M1CR0 PUMP3 R3PL1C4 R3W1ND SL1D3 SYNC0P T0X1C V0LN4 V0LT.
+  Waiting for Tom's OK; CL0N3 (floats over TEST NOTE) and R3PL1C4 (too close to the edge beside its ?) need a small
+  layout change. D4WN left out (own chat). Shots: tools/icon/kofi_tpl.png is now a clean vector render of the new cup.
+- PIPAPO #62 fixed (MPC skin: global controls were one index too high since VCM left the MPC) and merged.
+- Icons P2/P3: checked, all short names - done. Pfeifton, Kippschalter, HEXENKESSEL encoder: done (16.12. night).
+
 # HANDOFF – Sammel-PR 15.12.2026 (JUCE 8.0.15, mac-load, 0.0.0 guard, app icon, Ko-fi) – PLUGINS DONE 16.12. ~00:15
 
 - All plugin packages 1-5 merged and released (P5: HERZRASEN, GELENKBUSFAHRER, KIRRE, BA-55-VST, FR4NKY, DAUERWELLE,
