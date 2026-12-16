@@ -403,11 +403,12 @@ public:
         auto box = c.withSizeKeepingCentre(w, h).translated(d * 0.02f, d * 0.02f);
         auto tf = juce::AffineTransform::scale(w / 16.0f, h / 14.0f).translated(box.getX(), box.getY());
         juce::Path cup;
-        cup.startNewSubPath(1, 3); cup.lineTo(12, 3); cup.lineTo(12, 8);
-        cup.quadraticTo(12, 12, 8, 12); cup.lineTo(5, 12); cup.quadraticTo(1, 12, 1, 8); cup.closeSubPath();
+        cup.startNewSubPath(1.2f, 3.6f); cup.lineTo(11.8f, 3.6f); cup.lineTo(11.8f, 8.0f);
+        cup.quadraticTo(11.8f, 12.2f, 8.0f, 12.2f); cup.lineTo(5.0f, 12.2f); cup.quadraticTo(1.2f, 12.2f, 1.2f, 8.0f); cup.closeSubPath();
+        cup.addRoundedRectangle(0.4f, 2.4f, 12.2f, 1.5f, 0.75f);   /* the rim: a touch wider than the cup, so the top looks finished */
         juce::Path handle;
-        handle.startNewSubPath(12, 4.5f); handle.lineTo(13.2f, 4.5f);
-        handle.quadraticTo(15.0f, 4.5f, 15.0f, 6.3f); handle.quadraticTo(15.0f, 8.1f, 13.2f, 8.1f); handle.lineTo(12, 8.1f);
+        handle.startNewSubPath(12, 4.8f); handle.lineTo(13.2f, 4.8f);
+        handle.quadraticTo(15.0f, 4.8f, 15.0f, 6.4f); handle.quadraticTo(15.0f, 8.1f, 13.2f, 8.1f); handle.lineTo(12, 8.1f);
         juce::Path heart;
         heart.startNewSubPath(6.5f, 9.6f); heart.lineTo(4.6f, 7.8f);
         heart.quadraticTo(4.0f, 6.6f, 5.4f, 6.3f); heart.quadraticTo(6.2f, 6.2f, 6.5f, 6.9f);
@@ -416,7 +417,7 @@ public:
         g.fillPath(cup, tf);
         g.strokePath(handle, juce::PathStrokeType(1.6f * w / 16.0f), tf);
         g.setColour(juce::Colour(0xff0b1012));
-        g.fillPath(heart, tf);
+        g.fillPath(heart, juce::AffineTransform::translation(0.0f, 0.3f).followedBy(tf));
     }
     void mouseEnter(const juce::MouseEvent &) override { over = true; repaint(); }
     void mouseExit(const juce::MouseEvent &) override { over = false; repaint(); }
