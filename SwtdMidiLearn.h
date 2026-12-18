@@ -19,6 +19,7 @@
  */
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "SwtdGesture.h"
 #include <array>
 #include <atomic>
 
@@ -229,12 +230,12 @@ private:
             auto *open = (quiet[(size_t)c] >= 0 && openIdx[(size_t)c] < params.size()) ? params[openIdx[(size_t)c]] : nullptr;
             if (quiet[(size_t)c] >= 0 && open != p) {          /* the CC was re-learnt / forgotten mid-move: close the old one */
                 if (open != nullptr)
-                    open->endChangeGesture();
+                    swtd::gestureEnd(open);
                 quiet[(size_t)c] = -1;
             }
             if (v >= 0.0f && p != nullptr) {
                 if (quiet[(size_t)c] < 0) {
-                    p->beginChangeGesture();
+                    swtd::gestureBegin(p);
                     openIdx[(size_t)c] = idx;
                 }
                 quiet[(size_t)c] = 0;
@@ -242,7 +243,7 @@ private:
                     p->setValueNotifyingHost(v);
             } else if (quiet[(size_t)c] >= 0 && ++quiet[(size_t)c] > 9) {   /* ~0.3 s still: the move is over */
                 if (p != nullptr)
-                    p->endChangeGesture();
+                    swtd::gestureEnd(p);
                 quiet[(size_t)c] = -1;
             }
         }

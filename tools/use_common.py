@@ -18,7 +18,7 @@ HERE = pathlib.Path(__file__).resolve().parent.parent
 # the shared files: name -> path inside swtd-common
 SHARED = {
     "SwtdHelp.h": "SwtdHelp.h", "SwtdFolder.h": "SwtdFolder.h", "SwtdPresets.h": "SwtdPresets.h",
-    "SwtdMidiLearn.h": "SwtdMidiLearn.h", "SwtdWelcome.h": "SwtdWelcome.h", "SwtdLink.h": "SwtdLink.h",
+    "SwtdMidiLearn.h": "SwtdMidiLearn.h", "SwtdGesture.h": "SwtdGesture.h", "SwtdWelcome.h": "SwtdWelcome.h", "SwtdLink.h": "SwtdLink.h",
     "SwtdGlass.h": "SwtdGlass.h", "swtd_vcm.h": "swtd_vcm.h", "swtd_delay.h": "swtd_delay.h", "swtd_hall.h": "swtd_hall.h",
     "SwtdRemote.cpp": "swtd-remote/SwtdRemote.cpp", "SwtdRemote.h": "swtd-remote/SwtdRemote.h",
     "SwtdRemotePage.inc": "swtd-remote/SwtdRemotePage.inc",
