@@ -1,3 +1,17 @@
+# HANDOFF – Eingaben-Audit 18.12.2026 (abends) – Gesten/Mausrad/Phone-Remote
+- Anlass: Review von phazer bei BRUTKASTEN, Leitfaden swtd-eingaben-audit.md (Prüfliste A–G).
+- common/: neues `SwtdGesture.h` (#80, #81): gestureBegin/End zählen pro Parameter (nur das äußere Paar geht an den Host,
+  ein zusätzliches End wird ignoriert), gestureTouch für Bewegungen ohne Maus-hoch (Ende nach ~350 ms Ruhe), wheelSteps
+  (Mausrad: 1 Schritt pro Raste, Trackpad aufsummiert, Trägheit ignoriert). MIDI Learn schließt die Geste eines neu
+  gelernten CC (#79); Phone-Remote: seq auch auf default/HOLD, wartendes 35-ms-Paket vorher raus, seq pro Phone (#79).
+- Plugins: Branch `common/gestures-1218`, Werkzeug /home/claude/tools/gest.py (nur Sitzung): ersetzt alle
+  begin/endChangeGesture in src/ durch swtd::gestureBegin/End, in mouseWheelMove gestureTouch + wheelSteps, K1-Knopf
+  `if (target && !stepped)` im mouseUp -> `if (target)`; lokale Remote-Kopien gepatcht. Lokal syntaxgeprüft gegen JUCE 8.0.15.
+- NICHT umgestellt (eigene Chats, heute in Arbeit): BRUTKASTEN, PONYHOF, PROBLEM-10, STABLO9000, D4WN – deren Chats
+  übernehmen SwtdGesture.h selbst (steht im Plugin-Standard). Ohne Gesten-Code: SZPIEG, PROBLEM-6-VST (Attachments).
+- Offen (Bewertung, kein Code): F (Doppelklick nach mouseDown-Aktion) und E (gleicher Wert pro Pixel) nur gemeldet.
+- Neue Plugins: Gesten nur über swtd::gestureBegin/End/Touch, Mausrad über swtd::wheelSteps.
+
 # HANDOFF – Sammel-PR 16.12.2026 (late morning) – Ko-fi
 - Notes bug (17 repos) fixed and released (packages 1+2). Posts sent (homepage #165): M1CR0+R3PL1C4 1.1.1 joint post
   (Tom's wish), and the Ko-fi post (buttons in 12 plugins + cup with a rim).
