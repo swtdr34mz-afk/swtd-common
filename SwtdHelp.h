@@ -168,7 +168,7 @@ public:
         };
         juce::String n = norm(label);
         auto find = [&](const juce::String &k) -> juce::String {
-            for (int i = 0; i < nTips; ++i) if (k == tips[i].key) return juce::String::fromUTF8(tips[i].text);
+            for (int i = 0; i < nTips; ++i) if (tips[i].key != nullptr && tips[i].text != nullptr && k == tips[i].key) return juce::String::fromUTF8(tips[i].text);
             return {};
         };
         if (auto t = find(n); t.isNotEmpty()) return t;
