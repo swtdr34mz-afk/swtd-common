@@ -334,14 +334,15 @@ namespace swtd::remote
                 const auto id = arg ("id").substring (0, 64);
                 const double v = arg ("v").getDoubleValue();
                 // each set comes on its own connection and Wi-Fi can deliver them out of order: one older than the
-                // last of that control is dropped (else a fast swipe jumps back and forth)
-                if (action == "set" && arg ("s").isNotEmpty())
+                // last of that control is dropped (else a fast swipe jumps back and forth). Per phone: each page
+                // counts from its own load time, so a phone opened earlier must not lose to one opened later.
+                if ((action == "set" || action == "default") && arg ("s").isNotEmpty())
                 {
                     const double sq = arg ("s").getDoubleValue();
                     bool stale = false;
                     {
                         const juce::ScopedLock sl (lock);
-                        auto& last = lastSeq[id];
+                        auto& last = lastSeq[arg ("c").substring (0, 16) + "|" + id];
                         stale = sq < last;
                         if (! stale) last = sq;
                     }
@@ -366,7 +367,7 @@ namespace swtd::remote
         juce::CriticalSection lock;
         juce::String layout { "{}" }, state { "{}" }, catalog { "[]" };
         std::map<juce::String, juce::int64> lastSeen;
-        std::map<juce::String, double> lastSeq;   // the newest set per control (several worker threads: under `lock`)
+        std::map<juce::String, double> lastSeq;   // the newest set per phone and control (several worker threads: under `lock`)
         struct Bad { juce::int64 start = 0; int tries = 0; };
         std::map<juce::String, Bad> bad;          // wrong keys per address, so one device cannot lock out the others
     };

@@ -226,9 +226,17 @@ private:
             const float v = pending[(size_t)c].exchange(-1.0f);
             const int idx = map[(size_t)c].load();
             auto *p = (idx != NONE && idx < params.size()) ? params[idx] : nullptr;
+            auto *open = (quiet[(size_t)c] >= 0 && openIdx[(size_t)c] < params.size()) ? params[openIdx[(size_t)c]] : nullptr;
+            if (quiet[(size_t)c] >= 0 && open != p) {          /* the CC was re-learnt / forgotten mid-move: close the old one */
+                if (open != nullptr)
+                    open->endChangeGesture();
+                quiet[(size_t)c] = -1;
+            }
             if (v >= 0.0f && p != nullptr) {
-                if (quiet[(size_t)c] < 0)
+                if (quiet[(size_t)c] < 0) {
                     p->beginChangeGesture();
+                    openIdx[(size_t)c] = idx;
+                }
                 quiet[(size_t)c] = 0;
                 if (std::abs(p->getValue() - v) > 1.0e-4f)
                     p->setValueNotifyingHost(v);
@@ -240,7 +248,8 @@ private:
         }
     }
     std::array<std::atomic<float>, 128> pending;   /* -1: nothing waiting */
-    std::array<int, 128> quiet = makeQuiet();      /* message thread: -1 no gesture open, else ticks without a move */
+    std::array<int, 128> quiet = makeQuiet();
+    std::array<int, 128> openIdx{};                /* message thread: the parameter its open gesture belongs to */      /* message thread: -1 no gesture open, else ticks without a move */
     std::atomic<juce::AudioProcessor *> owner{nullptr};
     static std::array<int, 128> makeQuiet()
     {
