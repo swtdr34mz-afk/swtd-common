@@ -116,7 +116,11 @@ def resolve(repo, pr):
             open(os.path.join(w, "VERSION"), "w").write(v + "\n")
         if "CHANGES.md" in files:
             p = os.path.join(w, "CHANGES.md")
-            open(p, "w").write(union_changes(open(p).read()))
+            text = union_changes(open(p).read())  # read first: open(p, "w") empties the file
+            if "## " not in text or "<<<<<<<" in text:
+                git(w, "merge", "--abort")
+                return False, "CHANGES.md could not be joined"
+            open(p, "w").write(text)
         if files:
             git(w, "add", *files)
             rc, out = git(w, "commit", "-q", "-m", f"Merge {base}: both notes kept (pr-guard)")
