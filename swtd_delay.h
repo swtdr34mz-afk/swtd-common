@@ -14,7 +14,8 @@
  *
  * In PING-PONG the input goes in on the left and each repeat crosses over (PONG-PING: right first). The side that
  * comes second is a feedback quieter by nature; the output evens that out, so the echoes sit as loud on each side.
- * MONO puts the wet signal in the middle (the rhythm of both times stays). Time changes glide, no clicks. */
+ * MONO puts the wet signal in the middle (the rhythm of both times stays). Time changes glide, no clicks and no
+ * chirps (swtd_dl_glide). */
 #ifndef SWTD_DELAY_H
 #define SWTD_DELAY_H
 #include <math.h>
@@ -84,6 +85,15 @@ static inline void swtd_delay_free(swtd_delay_t *d)
     d->buf[0] = d->buf[1] = 0;
 }
 
+/* one step of a delay time (in samples) towards where it is turned to; k: its smoothing. Like a tape that speeds up or
+ * slows down, but never by more than 2.5 times / to a quarter: a time thrown from end to end used to run the read head
+ * over the buffer dozens of times too fast, a loud chirp. For a plugin's own delay as well */
+static inline float swtd_dl_glide(float now, float want, float k)
+{
+    const float d = (want - now) * k;
+    return now + (d < -1.5f ? -1.5f : d > 0.75f ? 0.75f : d);
+}
+
 static inline float swtd_dl_read(const swtd_delay_t *d, int s, float dt)
 {
     float rp = (float)d->w - dt;
@@ -101,8 +111,8 @@ static inline void swtd_delay_tick(swtd_delay_t *d, const swtd_delay_cfg_t *c, f
     wantl = wantl < 2.0f ? 2.0f : wantl > hi ? hi : wantl;
     wantr = wantr < 2.0f ? 2.0f : wantr > hi ? hi : wantr;
     if (d->t[0] < 0) { d->t[0] = wantl; d->t[1] = wantr; }
-    d->t[0] += (wantl - d->t[0]) * 0.0005f;
-    d->t[1] += (wantr - d->t[1]) * 0.0005f;
+    d->t[0] = swtd_dl_glide(d->t[0], wantl, 0.0005f);
+    d->t[1] = swtd_dl_glide(d->t[1], wantr, 0.0005f);
     if (c->tone != d->lpa_hz) {
         d->lpa_hz = c->tone;
         d->lpa = c->tone > 0 ? 1.0f - expf(-6.2831853f * c->tone / d->sr) : 1.0f;
