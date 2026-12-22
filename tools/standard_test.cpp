@@ -293,14 +293,21 @@ int main()
             std::vector<size_t> now;
             for (size_t i = 0; i < spots.size(); ++i) if (!done[i] && round.insert(spots[i].param).second) now.push_back(i);
             w.n.clear();
-            for (size_t i : now) if (auto *c = find(ed, spots[i].path)) drag(*c, spots[i].at, juce::ModifierKeys::leftButtonModifier);
+            std::map<size_t, int> began;   /* (another spot may reach the same parameter by another way: each drag's own count) */
+            std::set<size_t> there;        /* (a knob on another page is not there on a plugin just opened) */
+            for (size_t i : now)
+                if (auto *c = find(ed, spots[i].path)) {
+                    const int b0 = w.n[spots[i].param].begun;
+                    const auto v0 = w.n[spots[i].param].values.size();
+                    drag(*c, spots[i].at, juce::ModifierKeys::leftButtonModifier);
+                    began[i] = w.n[spots[i].param].begun - b0;
+                    if (w.n[spots[i].param].values.size() >= v0 + 2) there.insert(i);
+                }
             pump(600);
-            std::set<size_t> there;   /* (a knob on another page is not there on a plugin just opened) */
             for (size_t i : now) {
                 const auto &q = w.n[spots[i].param];
-                if (q.values.size() >= 2) there.insert(i);
                 const auto id = spots[i].where + " " + nameOf(ps[spots[i].param]);
-                if (q.values.size() >= 2 && (q.begun != 1 || q.ended != 1)) gest.add(id + " " + juce::String(q.begun) + "/" + juce::String(q.ended));
+                if (there.count(i) > 0 && (began[i] != 1 || q.begun != q.ended)) gest.add(id + " " + juce::String(began[i]) + " (" + juce::String(q.begun) + " begun, " + juce::String(q.ended) + " ended)");
             }
             for (size_t i : now) {
                 if (auto *c = there.count(i) > 0 ? find(ed, spots[i].path) : nullptr) {
