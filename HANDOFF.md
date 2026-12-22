@@ -142,6 +142,9 @@
 
 # HANDOFF – VCM and CLAP rollout (10.12.2026)
 
+
+- 22.12.2026: `SwtdLink.h` can hand over a whole machine (every pattern, the song, `details`), see the header's comment. First: DICHT 1.1 with D4WN; the other drum machines follow.
+
 ## State
 - `swtd_vcm.h` (this repo) is in 10 synths, each as `dsp/swtd_vcm.h` (or in the engine folder):
   TREEGONE, problem-6-vst, JD-NEIN, GALA_SH-1T, KIRRE, HARTERMIST, SUPER-GEMEIN, HYDRATE, OASE, Matratze.
