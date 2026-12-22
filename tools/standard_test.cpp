@@ -355,6 +355,9 @@ int main()
                     for (auto &[k, x] : w.n) if (x.values.size() > had[k]) moved[i].insert(ps[k]);
                     began[i] = w.n[spots[i].param].begun - b0;
                     if (w.n[spots[i].param].values.size() >= v0 + 2) there.insert(i);
+                    a.host.asked.clear();   /* (and once more after the drag: a knob or a point that only came here with it) */
+                    { Watch::N &x = w.n[spots[i].param]; const Watch::N keep = x; drag(*c, spots[i].at, juce::ModifierKeys::rightButtonModifier); x = keep; }
+                    for (const auto *q : a.host.asked) menuOf[i].insert(q);
                 }
             pump(600);
             for (size_t i : now) {
