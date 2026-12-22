@@ -8,6 +8,9 @@ on:
       repos:
         description: 'JSON list of repos, e.g. ["REEVES", "OASE"]'
         required: true
+      ref:
+        description: 'the branch to measure (empty: the main one)'
+        default: ''
 permissions:
   contents: read
 jobs:
@@ -23,6 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/${{ matrix.repo }}
+          ref: ${{ inputs.ref }}
           path: p
           submodules: true
           persist-credentials: false
