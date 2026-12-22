@@ -1,3 +1,13 @@
+# HANDOFF – Standard-Test für jedes Plugin (22.12.2026)
+- Neu: `tools/standard_test.cpp` + `tools/standard.cmake`: hängt sich an das fertige Plugin (kein plugin-eigener Code) und prüft Startwerte,
+  Stille und Last im Leerlauf, Projekt-Rückkehr, Fenstergröße; findet jeden Regler durch Ausprobieren und prüft: ein Ziehen = eine
+  Automations-Geste, Rechtsklick verstellt nichts und fragt nach dem Host-Menü. Dauert ca. 30 s.
+- Einbau: `include(common/tools/standard.cmake)` ans Ende der CMakeLists.txt, bauen mit `-DSWTD_STANDARD=ON`, Ziel `StandardTest`,
+  starten mit frischem HOME unter xvfb-run. `STD_SKIP` / `STD_NOMENU` für gewollte Ausnahmen, `STD_SHOT="bild.png,breite,programm"` macht ein sauberes Bild.
+- `SwtdGesture.h`: gestureTouch vergaß eine Geste nicht, wenn das Fenster in den 350 ms danach zuging - spätere Gesten auf
+  diesem Parameter kamen dann nie beim Host an. Kommt beim nächsten Submodul-Schritt in jedes Plugin.
+- Drin: die elf Drum-Machines (HERZRASEN und DIGGATONI haben eigene Tests im Snapshot). Nächster Schritt: die Synths.
+
 # HANDOFF – Eingaben-Audit 18.12.2026 (abends) – Gesten/Mausrad/Phone-Remote
 - Anlass: Review von phazer bei BRUTKASTEN, Leitfaden swtd-eingaben-audit.md (Prüfliste A–G).
 - common/: neues `SwtdGesture.h` (#80, #81): gestureBegin/End zählen pro Parameter (nur das äußere Paar geht an den Host,
