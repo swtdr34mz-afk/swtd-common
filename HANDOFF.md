@@ -9,7 +9,7 @@
 - Drin: die elf Drum-Machines (HERZRASEN und DIGGATONI haben eigene Tests im Snapshot). Nächster Schritt: die Synths.
 
 # HANDOFF – Eingaben-Audit 18.12.2026 (abends) – Gesten/Mausrad/Phone-Remote
-- Anlass: Review von phazer bei BRUTKASTEN, Leitfaden swtd-eingaben-audit.md (Prüfliste A–G).
+- Anlass: Review bei BRUTKASTEN, Leitfaden swtd-eingaben-audit.md (Prüfliste A–G).
 - common/: neues `SwtdGesture.h` (#80, #81): gestureBegin/End zählen pro Parameter (nur das äußere Paar geht an den Host,
   ein zusätzliches End wird ignoriert), gestureTouch für Bewegungen ohne Maus-hoch (Ende nach ~350 ms Ruhe), wheelSteps
   (Mausrad: 1 Schritt pro Raste, Trackpad aufsummiert, Trägheit ignoriert). MIDI Learn schließt die Geste eines neu
@@ -24,7 +24,7 @@
 
 # HANDOFF – Sammel-PR 16.12.2026 (late morning) – Ko-fi
 - Notes bug (17 repos) fixed and released (packages 1+2). Posts sent (homepage #165): M1CR0+R3PL1C4 1.1.1 joint post
-  (Tom's wish), and the Ko-fi post (buttons in 12 plugins + cup with a rim).
+  (as asked), and the Ko-fi post (buttons in 12 plugins + cup with a rim).
 - Ko-fi button now in its own header SwtdKofi.h (swtd-common #72; SwtdHelp.h includes it); tools without common/ hold a
   copy. Buttons added + checked in real builds: KIRRE TIMEZONE SUPER-GEMEIN BR41NROD CL0N3 M1CR0 PUMP3 R3PL1C4 R3W1ND SL1D3
   SYNC0P T0X1C V0LN4 V0LT (all released). M1CR0/R3PL1C4 build.yml now skip the Discord post on <!-- no-announce -->.
@@ -45,12 +45,12 @@
   HYDRATE CRUISE OASE ULIS-DMNA PROBLEM-12 TREEGONE SCHULTZ SUPERLOVA, branch common/notes-1215) merged + released, all
   files. Package 2 (F1VE #76 PROBLEM-6-VST #100 REEVES #85 SUPER-GEMEIN #45 UNFASSBAR-M #50 SUEDPOL-1A #60 JD-NEIN #67
   DR34MLESS #59, branch common/notes-kofi) open: also moves common/ to main (Ko-fi cup). Check merged + releases complete.
-- Ko-fi cup with a rim (Tom chose variant A): swtd-common #70, tested on F1VE #75 (looks right). OPEN: roll the submodule
+- Ko-fi cup with a rim (variant A chosen): swtd-common #70, tested on F1VE #75 (looks right). OPEN: roll the submodule
   move out to every other plugin repo (packages of ~10, branch common/kofi-rim, note `<!-- no-announce -->`); repos with a
   local SwtdHelp.h copy (SCHALL-RAUM DAUERWELLE DRECKSCHLEUDER FR4NKY) need the copy updated. One Discord post at the end.
-- Ko-fi for GUIs without a ?: proposals sent to Tom (fresh shots from the current releases; placements in the chat
+- Ko-fi for GUIs without a ?: proposals sent (fresh shots from the current releases; placements in the chat
   "Sammel-PR 3"): KIRRE TIMEZONE SUPER-GEMEIN BR41NROD CL0N3 M1CR0 PUMP3 R3PL1C4 R3W1ND SL1D3 SYNC0P T0X1C V0LN4 V0LT.
-  Waiting for Tom's OK; CL0N3 (floats over TEST NOTE) and R3PL1C4 (too close to the edge beside its ?) need a small
+  Waiting for the OK; CL0N3 (floats over TEST NOTE) and R3PL1C4 (too close to the edge beside its ?) need a small
   layout change. D4WN left out (own chat). Shots: tools/icon/kofi_tpl.png is now a clean vector render of the new cup.
 - PIPAPO #62 fixed (MPC skin: global controls were one index too high since VCM left the MPC) and merged.
 - Icons P2/P3: checked, all short names - done. Pfeifton, Kippschalter, HEXENKESSEL encoder: done (16.12. night).
@@ -58,7 +58,7 @@
 # HANDOFF – Sammel-PR 15.12.2026 (JUCE 8.0.15, mac-load, 0.0.0 guard, app icon, Ko-fi) – PLUGINS DONE 16.12. ~00:15
 
 - All plugin packages 1-5 merged and released (P5: HERZRASEN, GELENKBUSFAHRER, KIRRE, BA-55-VST, FR4NKY, DAUERWELLE,
-  DRECKSCHLEUDER). Tom OKed P3/P4 crops; P5 checked by Claude alone (Tom asleep) - show him the P5 crops.
+  DRECKSCHLEUDER). OK for P3/P4 crops; P5 checked by Claude alone - show the P5 crops.
 - Open: SOLARIUM-23A #72 (notes under Unreleased -> its release follows). Packages 1/2 were run with the old script
   bug (notes in the CHANGES intro -> no release): check each repo once (latest release date 15.12. evening?) and fix
   with tools/fix_notes_1215.py like FIKH-ST #42.
@@ -68,9 +68,9 @@
 - Ko-fi places by hand: PILSNER kofiSide(-1) left of SETUP, T000R 0.867, HERZRASEN 0.8745 d 0.014, HEXENKESSEL 0.498,
   DRUMFRUIT bar 50 left + kofiNear(-1.5,0), DAMPF y 0.016, COLLAPSE ? over the painted ? (0.9704/0.0307/0.034),
   DAUERWELLE 0.9476 + kofiSide(-1), DRECKSCHLEUDER 0.9657 + kofiSide(-1), FR4NKY kofiNear(-1.87,0).
-- Icons: short names + own colours in tools/icon/colours.txt (P4/P5). P2/P3 icons may still show full names - ask Tom.
+- Icons: short names + own colours in tools/icon/colours.txt (P4/P5). P2/P3 icons may still show full names - ask.
 - Discord: the post "Help me check the new looks" (15.12. 22:29) already covers Ko-fi + icons - no extra post made.
-- NOT done (need Tom's eye / own task): Ko-fi for GUIs without a ? (KIRRE, TIMEZONE and the SWTD tools: BR41NROD CL0N3
+- NOT done (need a look / own task): Ko-fi for GUIs without a ? (KIRRE, TIMEZONE and the SWTD tools: BR41NROD CL0N3
   D4WN M1CR0 PUMP3 R3PL1C4 R3W1ND SL1D3 SUPER-GEMEIN SYNC0P T0X1C V0LN4 V0LT); PEEK/PIPAPO (push refused for chats);
   by hand: toggle fix (template SUPER GEMEIN #38), resonance whistle (template PROBLEM-6-VST #97), HEXENKESSEL encoder.
 - Tools: sammel.sh (notes regex fixed, Ko-fi note skips SwtdHelp.h), fix_notes_1215.py, icon/kshot.py (keeps GH_TOKEN).
@@ -93,7 +93,7 @@
 
 # HANDOFF – code review fixes (14.12.2026)
 
-- Source: external code review (Simon). Fixes in this repo: PR #33 (remote `lastSeq` under lock, lockout per address,
+- Source: external code review. Fixes in this repo: PR #33 (remote `lastSeq` under lock, lockout per address,
   key from std::random_device, server start 2 s after the instance is made; SwtdMidiLearn: host calls on a 30 Hz
   message-thread timer with begin/endChangeGesture).
 - Scripts (in the session's /home/claude/tools, lost with it; rebuild from this list if needed):

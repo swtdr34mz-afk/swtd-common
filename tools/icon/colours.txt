@@ -1,4 +1,4 @@
-# the app icon of each plugin: repo, colour (one each), the name on the icon (short, Tom 15.12.: vowels out, e.g. HRTRMST)
+# the app icon of each plugin: repo, colour (one each), the name on the icon (short, 15.12.: vowels out, e.g. HRTRMST)
 OBERBUERGERMEISTER #ff8c1a OBÜ
 CRUISE #3dd4db CRS
 DR34MLESS #d8b11f DR34M
