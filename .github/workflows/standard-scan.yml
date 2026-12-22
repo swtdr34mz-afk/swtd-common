@@ -1,0 +1,53 @@
+name: standard scan
+
+# The plugin standard's test (tools/standard_test.cpp) run on many plugins at once, on Linux, each as it is on its main
+# branch with this repo's shared code. Only measures: nothing is changed, pushed or released. By hand.
+on:
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: 'JSON list of repos, e.g. ["REEVES", "OASE"]'
+        required: true
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        repo: ${{ fromJSON(inputs.repos) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/${{ matrix.repo }}
+          path: p
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: c
+          persist-credentials: false
+      - name: dependencies
+        run: >-
+          sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build xvfb libasound2-dev libjack-jackd2-dev
+          libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libxcomposite-dev libxrender-dev
+          libfreetype-dev libfontconfig1-dev libgl1-mesa-dev libcurl4-openssl-dev
+      - name: build and run
+        shell: bash
+        run: |
+          out=$PWD/result.txt; cd p
+          mkdir -p .std && cp ../c/tools/standard_test.cpp ../c/tools/standard.cmake .std/
+          for g in common/SwtdGesture.h; do [ -f $g ] && cp ../c/SwtdGesture.h $g; done
+          grep -q 'standard.cmake' CMakeLists.txt || printf '\ninclude(.std/standard.cmake)\n' >> CMakeLists.txt
+          { cmake -S . -B b -G Ninja -DCMAKE_BUILD_TYPE=Release -DSWTD_STANDARD=ON && ninja -C b StandardTest; } > build.log 2>&1 ||
+            { { echo "BUILD FAILED"; grep -m4 -A3 -i 'error' build.log; } | tee "$out"; exit 0; }
+          s=$(find b -name StandardTest -type f -perm -u+x | head -1)
+          (HOME=$(mktemp -d) timeout 900 xvfb-run -a -s "-screen 0 1920x1080x24" "$s"; echo "exit $?") 2>&1 | tee "$out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.repo }}
+          path: result.txt
