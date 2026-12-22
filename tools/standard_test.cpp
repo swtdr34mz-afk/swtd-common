@@ -164,6 +164,7 @@ int main()
         if (shot.size() > 2) { a.p->setCurrentProgram(shot[2].getIntValue()); pump(200); a.run(20); }
         auto &e = a.open();
         if (shot.size() > 1) { const int w = shot[1].getIntValue(); e.setBoundsConstrained({ 0, 0, w, (int)std::lround((double)w * e.getHeight() / e.getWidth()) }); if (e.getWidth() != w) e.setSize(w, (int)std::lround((double)w * e.getHeight() / e.getWidth())); }
+        for (auto *c : e.getChildren()) if (typeName(*c).containsIgnoreCase("welcome")) c->setVisible(false);
         pump(1500);
         const auto img = e.createComponentSnapshot(e.getLocalBounds(), true, 1.0f);
         auto f = juce::File::getCurrentWorkingDirectory().getChildFile(shot[0]);
