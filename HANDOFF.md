@@ -1,3 +1,9 @@
+# HANDOFF – Randprüfung der Klickflächen (22.12.2026)
+- `tools/standard_test.cpp`, Gruppe `edge`: liegt die Klickfläche (hitTest) einer Step-, Pad- oder Reglertaste auf der des Nachbarn
+  gleicher Art, wird der Test rot (Fall HERZRASEN: der rechte Rand von Step 1 traf Step 2). An HEXENKESSEL geprüft: heil = ok,
+  hitTest entfernt = 41 Treffer. Gewollte Überlappung (z. B. schwarze Klaviertasten): `STD_NOEDGE="Klassenname"`.
+- Sieht nur echte Komponenten. Panels, die alles selbst zeichnen (DURST), brauchen eine eigene Prüfung wie HERZRASEN `Panel::overlaps`.
+
 # HANDOFF – Standard-Test für jedes Plugin (22.12.2026)
 - Neu: `tools/standard_test.cpp` + `tools/standard.cmake`: hängt sich an das fertige Plugin (kein plugin-eigener Code) und prüft Startwerte,
   Stille und Last im Leerlauf, Projekt-Rückkehr, Fenstergröße; findet jeden Regler durch Ausprobieren und prüft: ein Ziehen = eine

@@ -3,11 +3,13 @@
 /* The measurable part of the plugin standard, on any plugin: it links the plugin itself and knows nothing about it.
  *   - just opened = the program it shows; silence and no load while nothing plays; every parameter comes back with the project
  *   - the window: at most 100 % and ~70 % of the screen the first time; its size kept, also for a new instance
+ *   - the click areas: a step, pad or key never lies on its neighbour (a click on step 1's right edge once went to step 2,
+ *     whose shadow margin lay above it): each part's hitTest is its visible outline, not its box with the shadow
  *   - every knob, found by trying (each spot of every component is dragged once): a drag is one host gesture from the
  *     press to the release; a right click moves nothing and asks the host for that knob's menu (MIDI learn)
  * Run on Linux with a fresh HOME under xvfb-run; tools/standard.cmake builds it. The same file in every repository: the
  * original is in swtd-common/tools. STD_SKIP="a,b": checks a plugin leaves out on purpose (init, idle, state, window,
- * menu, right, gesture), STD_NOMENU="id,Studio": parameters, or whole views,
+ * menu, right, gesture, edge), STD_NOEDGE="PianoKey": kinds of parts that overlap on purpose, STD_NOMENU="id,Studio": parameters, or whole views,
  * whose right click does something else on purpose. */
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
@@ -24,7 +26,7 @@ namespace juce { namespace detail { bool dispatchNextMessageOnSystemQueue(bool r
 namespace
 {
 int bad = 0;
-juce::StringArray skip, noMenu;
+juce::StringArray skip, noMenu, noEdge;
 void say(bool good, const juce::String &group, const juce::String &what)
 {
     const bool left = !good && skip.contains(group);
@@ -150,6 +152,30 @@ void quietX()
     if (void *x = dlopen("libX11.so.6", RTLD_LAZY))
         if (auto *set = (void *(*)(int (*)(void *, void *)))dlsym(x, "XSetErrorHandler")) set([](void *, void *) { return 0; });
 }
+/* neighbours of one kind (steps, pads, keys) whose click areas lie on each other: the upper one takes the lower one's edge */
+void edges(juce::Component &c, juce::StringArray &out, int &pairs)
+{
+    std::vector<juce::Component *> k;
+    for (auto *x : c.getChildren()) if (x->isVisible() && x->getWidth() > 5 && x->getHeight() > 5) k.push_back(x);
+    for (size_t i = 0; i < k.size(); ++i)
+        for (size_t j = i + 1; j < k.size(); ++j) {
+            if (typeid(*k[i]) != typeid(*k[j])) continue;
+            const auto kind = typeName(*k[i]).fromLastOccurrenceOf("::", false, false);
+            if (noEdge.contains(kind)) continue;
+            const auto both = k[i]->getBoundsInParent().getIntersection(k[j]->getBoundsInParent());
+            if (both.isEmpty()) continue;
+            ++pairs;
+            juce::Rectangle<int> on;
+            for (int y = both.getY(); y < both.getBottom(); ++y)
+                for (int x = both.getX(); x < both.getRight(); ++x) {
+                    const juce::Point<int> p(x, y), a = k[i]->getLocalPoint(&c, p), b = k[j]->getLocalPoint(&c, p);
+                    if (k[i]->getLocalBounds().contains(a) && k[j]->getLocalBounds().contains(b) && k[i]->hitTest(a.x, a.y) && k[j]->hitTest(b.x, b.y)) { const juce::Rectangle<int> q(x, y, 1, 1); on = on.isEmpty() ? q : on.getUnion(q); }
+                }
+            if (juce::jmin(on.getWidth(), on.getHeight()) > 3)   /* (a shared line or a rounded outline: nothing to click there) */
+                out.add(kind + " at " + juce::String(k[i]->getX()) + "," + juce::String(k[i]->getY()) + " under the next by " + juce::String(on.getWidth()) + " x " + juce::String(on.getHeight()));
+        }
+    for (auto *x : k) edges(*x, out, pairs);
+}
 struct Spot { Path path; juce::Point<float> at; int param; juce::String where; };
 } // namespace
 
@@ -159,6 +185,7 @@ int main()
     quietX();
     skip.addTokens(juce::SystemStats::getEnvironmentVariable("STD_SKIP", {}), ",", "");
     noMenu.addTokens(juce::SystemStats::getEnvironmentVariable("STD_NOMENU", {}), ",", "");
+    noEdge.addTokens(juce::SystemStats::getEnvironmentVariable("STD_NOEDGE", {}), ",", "");
     if (const auto shot = juce::StringArray::fromTokens(juce::SystemStats::getEnvironmentVariable("STD_SHOT", {}), ",", ""); shot.size() > 0) {
         Plugin a;   /* STD_SHOT="file.png,width,program": a clean picture of the editor, and nothing else */
         if (shot.size() > 2) { a.p->setCurrentProgram(shot[2].getIntValue()); pump(200); a.run(20); }
@@ -224,6 +251,15 @@ int main()
         say(std::abs(e->getWidth() - got) <= 2, "window", "... and for a new instance: " + juce::String(e->getWidth()));
         e->setSize(w, h);
         pump(300);
+    }
+    {   /* the click areas */
+        Plugin a;
+        juce::StringArray o;
+        int pairs = 0;
+        auto &e = a.open();
+        pump(200);
+        edges(e, o, pairs);
+        say(o.isEmpty(), "edge", "steps, pads and keys: no click area on the neighbour's (" + juce::String(pairs) + " pairs touch)" + some(o, 8));
     }
     /* every knob: found by trying */
     std::vector<Spot> spots;
