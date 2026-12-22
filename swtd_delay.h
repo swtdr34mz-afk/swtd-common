@@ -15,7 +15,7 @@
  * In PING-PONG the input goes in on the left and each repeat crosses over (PONG-PING: right first). The side that
  * comes second is a feedback quieter by nature; the output evens that out, so the echoes sit as loud on each side.
  * MONO puts the wet signal in the middle (the rhythm of both times stays). Time changes glide, no clicks and no
- * chirps (swtd_dl_glide). */
+ * chirps (swtd_dl_move). */
 #ifndef SWTD_DELAY_H
 #define SWTD_DELAY_H
 #include <math.h>
@@ -49,7 +49,7 @@ typedef struct {
 typedef struct {
     float *buf[2];
     int n, w;
-    float sr, t[2], lp[2], lpa, lpa_hz;
+    float sr, t[2], g[2], lp[2], lpa, lpa_hz;
 } swtd_delay_t;
 
 /* a soft limit in the loop (a tanh shape): clean at normal levels, never runs away at high feedback */
@@ -64,7 +64,7 @@ static inline void swtd_delay_clear(swtd_delay_t *d)
 {
     if (d->buf[0]) memset(d->buf[0], 0, sizeof(float) * (size_t)d->n);
     if (d->buf[1]) memset(d->buf[1], 0, sizeof(float) * (size_t)d->n);
-    d->w = 0; d->t[0] = d->t[1] = -1.0f; d->lp[0] = d->lp[1] = 0.0f; d->lpa_hz = -1.0f;
+    d->w = 0; d->t[0] = d->t[1] = -1.0f; d->g[0] = d->g[1] = 1.0f; d->lp[0] = d->lp[1] = 0.0f; d->lpa_hz = -1.0f;
 }
 
 static inline int swtd_delay_init(swtd_delay_t *d, float sr, float max_sec)
@@ -85,13 +85,23 @@ static inline void swtd_delay_free(swtd_delay_t *d)
     d->buf[0] = d->buf[1] = 0;
 }
 
-/* one step of a delay time (in samples) towards where it is turned to; k: its smoothing. Like a tape that speeds up or
- * slows down, but never by more than 2.5 times / to a quarter: a time thrown from end to end used to run the read head
- * over the buffer dozens of times too fast, a loud chirp. For a plugin's own delay as well */
-static inline float swtd_dl_glide(float now, float want, float k)
+/* One step of a delay's time towards where it is turned to (k: its smoothing); what comes back is the gain for what is
+ * read at it, in the loop as well. Turned by hand it bends like a tape, never faster than 2.5 times or slower than a
+ * quarter. Further off than a tenth of a second (thrown, another program): the echo dips for a few milliseconds and is
+ * there - running after it would chirp, or bend the next notes' echoes. one: a sample in the unit of the time (1 for
+ * samples, 1 / sr for seconds). *g starts at 1. For a plugin's own delay as well */
+static inline float swtd_dl_move(float *t, float *g, float want, float k, float one, float sr)
 {
-    const float d = (want - now) * k;
-    return now + (d < -1.5f ? -1.5f : d > 0.75f ? 0.75f : d);
+    const float far = 0.1f * sr * one, off = want - *t, fade = 1.0f / (0.006f * sr);
+    if (off > far || off < -far) {
+        *g -= fade;
+        if (*g <= 0.0f) { *g = 0.0f; *t = want; }
+    } else {
+        const float d = off * k;
+        *t += d < -1.5f * one ? -1.5f * one : d > 0.75f * one ? 0.75f * one : d;
+        *g = *g + fade < 1.0f ? *g + fade : 1.0f;
+    }
+    return *g * *g * (3.0f - 2.0f * *g);
 }
 
 static inline float swtd_dl_read(const swtd_delay_t *d, int s, float dt)
@@ -111,14 +121,14 @@ static inline void swtd_delay_tick(swtd_delay_t *d, const swtd_delay_cfg_t *c, f
     wantl = wantl < 2.0f ? 2.0f : wantl > hi ? hi : wantl;
     wantr = wantr < 2.0f ? 2.0f : wantr > hi ? hi : wantr;
     if (d->t[0] < 0) { d->t[0] = wantl; d->t[1] = wantr; }
-    d->t[0] = swtd_dl_glide(d->t[0], wantl, 0.0005f);
-    d->t[1] = swtd_dl_glide(d->t[1], wantr, 0.0005f);
+    const float gl = swtd_dl_move(&d->t[0], &d->g[0], wantl, 0.0005f, 1.0f, d->sr);
+    const float gr = swtd_dl_move(&d->t[1], &d->g[1], wantr, 0.0005f, 1.0f, d->sr);
     if (c->tone != d->lpa_hz) {
         d->lpa_hz = c->tone;
         d->lpa = c->tone > 0 ? 1.0f - expf(-6.2831853f * c->tone / d->sr) : 1.0f;
     }
     const float fb = c->fb < 0 ? 0 : c->fb > 0.98f ? 0.98f : c->fb;
-    float yl = swtd_dl_read(d, 0, d->t[0]), yr = swtd_dl_read(d, 1, d->t[1]);
+    float yl = swtd_dl_read(d, 0, d->t[0]) * gl, yr = swtd_dl_read(d, 1, d->t[1]) * gr;
     d->lp[0] += d->lpa * (yl - d->lp[0]);
     d->lp[1] += d->lpa * (yr - d->lp[1]);
     float ol = yl, or_ = yr;
