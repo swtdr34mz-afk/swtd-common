@@ -56,7 +56,16 @@ struct Host : juce::AudioProcessorEditorHostContext {   /* a host that notes whi
         return {};
     }
 };
+struct Stopped : juce::AudioPlayHead {   /* a DAW that stands still */
+    juce::Optional<PositionInfo> getPosition() const override
+    {
+        PositionInfo i;
+        i.setBpm(120.0), i.setPpqPosition(0.0), i.setTimeInSamples(0), i.setIsPlaying(false);
+        return i;
+    }
+};
 struct Plugin {
+    Stopped daw;
     std::unique_ptr<juce::AudioProcessor> p;
     Host host;
     std::unique_ptr<juce::AudioProcessorEditor> ed;
@@ -67,6 +76,7 @@ struct Plugin {
         juce::AudioProcessor::setTypeOfNextNewPlugin(juce::AudioProcessor::wrapperType_VST3);
         p.reset(createPluginFilter());
         juce::AudioProcessor::setTypeOfNextNewPlugin(juce::AudioProcessor::wrapperType_Undefined);
+        p->setPlayHead(&daw);
         p->enableAllBuses();
         p->setRateAndBufferSizeDetails(48000.0, BLOCK);
         p->prepareToPlay(48000.0, BLOCK);
