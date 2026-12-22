@@ -330,13 +330,29 @@ int main()
             std::vector<size_t> now;
             for (size_t i = 0; i < spots.size(); ++i) if (!done[i] && round.insert(spots[i].param).second) now.push_back(i);
             w.n.clear();
+            /* right clicks first, on knobs nobody has moved yet (a point in an envelope drawing wanders off when dragged) */
+            std::map<size_t, std::set<const juce::AudioProcessorParameter *>> menuOf, moved;
+            std::set<size_t> rightMoved;
+            for (size_t i : now)
+                if (auto *c = find(ed, spots[i].path)) {
+                    w.n.clear();
+                    a.host.asked.clear();
+                    drag(*c, spots[i].at, juce::ModifierKeys::rightButtonModifier);
+                    if (w.n[spots[i].param].values.size() > 0) rightMoved.insert(i);
+                    for (const auto *q : a.host.asked) menuOf[i].insert(q);
+                }
+            pump(600);
+            w.n.clear();
             std::map<size_t, int> began;   /* (another spot may reach the same parameter by another way: each drag's own count) */
             std::set<size_t> there;        /* (a knob on another page is not there on a plugin just opened) */
             for (size_t i : now)
                 if (auto *c = find(ed, spots[i].path)) {
                     const int b0 = w.n[spots[i].param].begun;
                     const auto v0 = w.n[spots[i].param].values.size();
+                    std::map<int, size_t> had;
+                    for (auto &[k, x] : w.n) had[k] = x.values.size();
                     drag(*c, spots[i].at, juce::ModifierKeys::leftButtonModifier);
+                    for (auto &[k, x] : w.n) if (x.values.size() > had[k]) moved[i].insert(ps[k]);
                     began[i] = w.n[spots[i].param].begun - b0;
                     if (w.n[spots[i].param].values.size() >= v0 + 2) there.insert(i);
                 }
@@ -347,15 +363,14 @@ int main()
                 if (there.count(i) > 0 && (began[i] != 1 || q.begun != q.ended)) gest.add(id + " " + juce::String(began[i]) + " (" + juce::String(q.begun) + " begun, " + juce::String(q.ended) + " ended)");
             }
             for (size_t i : now) {
-                if (auto *c = there.count(i) > 0 ? find(ed, spots[i].path) : nullptr) {
+                if (there.count(i) > 0) {   /* (the menu of any parameter that this knob moves: linked ones move together) */
                     ++tried;
-                    auto *q = ps[spots[i].param];
+                    const auto *q = ps[spots[i].param];
                     const auto id = spots[i].where + " " + nameOf(q);
-                    w.n.clear();
-                    a.host.asked.clear();
-                    drag(*c, spots[i].at, juce::ModifierKeys::rightButtonModifier);
-                    if (w.n[spots[i].param].values.size() > 0) right.add(id);
-                    if (a.host.asked.count(q) == 0 && !noMenu.contains(nameOf(q)) && !noMenu.contains(spots[i].where)) menu.add(id);
+                    bool asked = false;
+                    for (auto *m : moved[i]) asked = asked || menuOf[i].count(m) > 0;
+                    if (rightMoved.count(i) > 0) right.add(id);
+                    if (!asked && !noMenu.contains(nameOf(q)) && !noMenu.contains(spots[i].where)) menu.add(id);
                 }
                 done[i] = true;
                 --left;
