@@ -5,6 +5,7 @@ Shared code for all swtdr34mz / SWTD AUDIO plugins. This repo is the one place w
 | File | What it is |
 |---|---|
 | `SwtdHelp.h` | Tooltips (`swtd::Tips`), the `?` button (`swtd::HelpButton`), `swtd::fitToScreen` and `swtd::ParamWatch` (display follows controller/automation moves), `swtd::ValueEntry` (Cmd/Ctrl-click a control and type its value) – the same in every plugin |
+| `SwtdPicture.h` | Windows' CPU load: the window in software (`swtd::SoftWindow`, a member of the editor) together with kept pictures in main memory (`swtd::picture`, `swtd::soft`); `swtd::Settle`: a panel's picture made anew only once a resize has come to rest |
 | `SwtdFolder.h` | Where a plugin keeps the player's files: `swtd::folder::of("NAME")` = Documents/swtdr34mz/NAME (AppData when Documents is blocked); an old Documents/NAME moves in by itself, once |
 | `SwtdWelcome.h` | The first start of a synth (`welcome::firstRun`, `welcome::Card`): a new player gets a one-time welcome card (an instrument to learn: INIT PATCH, three SIGNATURE sounds, share on Discord); a player who had the plugin before gets the old factory bank kept as their own programs. Template: F1VE 1.10 |
 | `SwtdToggle.h` | The miniature toggle switch (`swtd::ToggleSheet`): one modelled 3D lever for all plugins, up / down / left / right / middle, in two finishes (`toggle/toggle-dark.png`, `toggle/toggle-chrome.png` go into the plugin's binary data; model: `toggle/toggle.c`) |
