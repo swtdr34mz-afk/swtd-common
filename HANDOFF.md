@@ -1,3 +1,9 @@
+# HANDOFF – Branch stable (23.12.2026)
+- Neu: Branch `stable`, nächtlicher Lauf `common bump`, zentrale Abläufe `plugin-automerge.yml` / `plugin-auto-release.yml`
+  (README, "Branch stable"). Pilot: DICHT.
+- Offen: die übrigen Plugins auf die zentralen Abläufe umstellen (`tools/flow/`), erst nach Freigabe, Pakete à ~10. T000R mit `mac_always: true`.
+- Offen: Repos ohne Submodul common/ (FX-Reihe, D4WN, FR4NKY, DAUERWELLE, DRECKSCHLEUDER, REPLIKANT, SCHALL-RAUM, TIMEZONE).
+
 # HANDOFF – Randprüfung der Klickflächen (22.12.2026)
 - `tools/standard_test.cpp`, Gruppe `edge`: liegt die Klickfläche (hitTest) einer Step-, Pad- oder Reglertaste auf der des Nachbarn
   gleicher Art, wird der Test rot (Fall HERZRASEN: der rechte Rand von Step 1 traf Step 2). An HEXENKESSEL geprüft: heil = ok,

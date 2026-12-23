@@ -13,16 +13,26 @@ Shared code for all swtdr34mz / SWTD AUDIO plugins. This repo is the one place w
 
 ## How the plugins use it
 
-Every plugin keeps a copy at `src/SwtdHelp.h` (and `src/swtd_vcm.h`), so it builds on its own (no network, no submodule).
-That copy must always equal the file here.
+Plugins use this repo as the git submodule `common/`. A few still keep copies in `src/` (`tools/sync.sh`); those must
+always equal the files here. Never change one plugin's copy on its own.
 
 ## Changing shared code
 
-1. Change it here (PR in this repo).
-2. Try it on **one** plugin first: copy the file over with `tools/sync.sh <plugin-folder>`, build, see it green.
-3. Then roll it out to the other plugins the same way (one PR per plugin, note under `## Unreleased` in its CHANGES.md).
+1. Change it here (PR in this repo, it lands on `main`).
+2. Try it on **one** plugin: move its `common/` to that commit, see the build green, look at the picture if the GUI changed.
+3. Move the branch `stable` to it: `git push origin <commit>:stable` (only forward, never forced).
+4. Done. `common bump` moves up to 10 plugins a night to `stable`, each as a small PR that its build checks.
 
-Never change one plugin's copy on its own.
+## Branch stable
+
+What every plugin may take without a person looking at it. Two things follow it:
+
+- **common/ in the plugins** (`tools/common_bump.py`, workflow `common bump`): no release of its own, the step travels with
+  the plugin's next update. Urgent fix: run the workflow by hand with `repos` and `note` (a line for CHANGES.md, with
+  `<!-- no-announce -->`), then those plugins get a release. It stops when 3 of its PRs are red.
+  Off switch: disable the workflow `common bump`.
+- **automerge and auto release** (`plugin-automerge.yml`, `plugin-auto-release.yml`): a plugin's own two files only call
+  these, so a fix in the flow needs no PR per plugin. Callers: `tools/flow/`.
 
 ## Check a plugin
 

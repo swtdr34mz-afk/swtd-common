@@ -1,0 +1,19 @@
+# Auto-merge once the build is green. The steps are kept in swtd-common (plugin-automerge.yml, branch stable).
+# The label 'hold' keeps a pull request open.
+name: automerge
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, unlabeled]
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+jobs:
+  automerge:
+    uses: swtdr34mz-afk/swtd-common/.github/workflows/plugin-automerge.yml@stable
