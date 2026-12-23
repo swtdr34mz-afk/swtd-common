@@ -1,0 +1,38 @@
+# Moves the plugins' submodule common/ to the branch 'stable' (tools/common_bump.py): every night up to 10 plugins, each
+# as a pull request that its own build checks. No chat needed. By hand: only some repos, a note (= a release each), dry.
+name: common bump
+on:
+  schedule:
+    - cron: '37 0 * * *'
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: 'only these repos, e.g. DICHT F1VE (empty: all)'
+        default: ''
+      note:
+        description: 'a line for CHANGES.md = a release per plugin (empty: no release)'
+        default: ''
+      max:
+        description: how many in this run
+        default: '10'
+      dry:
+        description: only list
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: common-bump
+  cancel-in-progress: false
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ secrets.PR_GUARD_TOKEN }}
+          REPOS: ${{ inputs.repos }}
+          NOTE: ${{ inputs.note }}
+          MAX: ${{ inputs.max }}
+          DRY: ${{ inputs.dry && '--dry' || '' }}
+        run: python3 tools/common_bump.py $DRY

@@ -1,0 +1,16 @@
+# Automatic release from the notes under '## Unreleased' in CHANGES.md. The steps are kept in swtd-common
+# (plugin-auto-release.yml, branch stable). Never touch VERSION by hand.
+name: auto release
+on:
+  push:
+    branches: [main]
+    paths: ['VERSION', 'CHANGES.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  release:
+    uses: swtdr34mz-afk/swtd-common/.github/workflows/plugin-auto-release.yml@stable
