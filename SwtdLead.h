@@ -45,12 +45,15 @@ template <class Hit, int N = 128> struct LeadQueue
     int n = 0;
     void clear() { n = 0; }
     void push (double at, int track, const Hit& h) { if (n < N) items[n++] = { at, track, h }; }
-    /* what is due before "to" (a late one too); fn (at, track, hit) */
+    /* what is due before "to" (a late one too); fn (at, track, hit). What a jump in the song left behind is dropped: a
+       step's repeats and shift never reach further than a beat. Clear it when the song STOPS, not when it starts: the first
+       note is already in here by then */
     template <class Fn> void take (double to, Fn fn)
     {
         int keep = 0;
         for (int i = 0; i < n; ++i)
-            if (items[i].at < to) fn (items[i].at, items[i].track, items[i].hit);
+            if (items[i].at > to + 1.0 || items[i].at < to - 2.0) continue;
+            else if (items[i].at < to) fn (items[i].at, items[i].track, items[i].hit);
             else items[keep++] = items[i];
         n = keep;
     }
