@@ -306,4 +306,26 @@ inline int readHost (const juce::MidiMessage& m, int& pattern, int& note, int& l
 
 inline juce::String dawProperty (const juce::ValueTree& state) { return state.getChildWithName (tag)["daw"].toString(); }
 inline juce::String dawValue (const juce::ValueTree& state) { return state.getChildWithName (tag).getProperty ("dawValue", "1").toString(); }
+/* what came while the panel was writing a pattern (the audio thread did not get the lock): given to the machine with the next
+ * block, each message with its own place in the song */
+struct LateMidi
+{
+    juce::MidiBuffer kept;
+    double from = 0.0;
+    int samples = 0;
+    void keep (const juce::MidiBuffer& midi, int n, double ppq)
+    {
+        if (samples == 0) from = ppq;
+        if (samples < 1 << 20) kept.addEvents (midi, 0, n, samples);
+        samples += n;
+    }
+    /* fn (message, beats); spb: beats a sample */
+    template <class Fn> void give (double spb, Fn fn)
+    {
+        if (samples == 0) return;
+        for (const auto m : kept) fn (m.getMessage(), from + m.samplePosition * spb);
+        kept.clear();
+        samples = 0;
+    }
+};
 }
