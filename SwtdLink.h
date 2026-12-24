@@ -231,6 +231,20 @@ inline void whole (juce::ValueTree& state, const std::vector<Pattern>& patterns,
     }
 }
 
+/* the same for a machine whose state is an XmlElement. fits false: a host cannot show all that plays (a speed of its own,
+   random hits ...), the machine plays itself */
+inline void whole (juce::XmlElement& state, bool fits, const std::vector<Pattern>& patterns = {}, const std::vector<Part>& parts = {})
+{
+    auto* x = state.getChildByName (tag.toString());
+    if (x == nullptr) return;
+    juce::ValueTree holder ("X");
+    holder.addChild (juce::ValueTree::fromXml (*x), -1, nullptr);
+    extras (holder, ! fits);
+    if (fits) whole (holder, patterns, parts);
+    state.removeChildElement (x, true);
+    if (auto y = holder.getChildWithName (tag).createXml()) state.addChildElement (y.release());
+}
+
 /* host side */
 inline bool hasDetails (const juce::ValueTree& state) { return (int) state.getChildWithName (tag).getProperty ("details", 0) != 0; }
 inline std::vector<Pattern> readPatterns (const juce::ValueTree& state)
