@@ -45,7 +45,7 @@ private:
      * drawn (a component on top is not enough: JUCE still paints children that have a transform) */
     struct Still : juce::CachedComponentImage {
         explicit Still(juce::Component &c) : owner(c) {}
-        void paint(juce::Graphics &g) override { g.setOpacity(1.0f); g.drawImage(img, owner.getLocalBounds().toFloat()); }
+        void paint(juce::Graphics &g) override { g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality); g.setOpacity(1.0f); g.drawImage(img, owner.getLocalBounds().toFloat()); }
         bool invalidateAll() override { return true; }
         bool invalidate(const juce::Rectangle<int> &) override { return true; }
         void releaseResources() override {}
