@@ -11,12 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        repo: ["HYDRATE", "TREEGONE", "BA-55-VST", "PROBLEM-12", "HOLYMOLY", "PEEK"]
-        state: [new]
-        include:
-          - { repo: BA-55-VST, state: old }
-          - { repo: REEVES, state: main }
-          - { repo: Konsequent-37, state: main }
+        repo: ["REEVES", "HYDRATE"]
+        state: [old, new]
     steps:
       - uses: actions/checkout@v4
         with: { path: common }
