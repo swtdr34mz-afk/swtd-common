@@ -1,3 +1,12 @@
+# HANDOFF - MTS-ESP: the plugins follow M1CR0's scale (24.12.2026)
+- New: `SwtdTuning.h`, a header-only MTS-ESP client (loads ODDSound's libMTS if it is installed, otherwise nothing happens). In the
+  processor: `tuning.update()` once per block, `tuning.skips(note)` at note-on, `tuning.semis[note]` added to the key's pitch, all the time.
+- New: `tools/tuning_test.cpp`, target `TuningTest` (built with `-DSWTD_STANDARD=ON`): the test is the master itself, through the real library,
+  and measures every preset. CI fetches the Linux library first (see HEILANDZACK `build.yml`).
+- In: HEILANDZACK, PUSTEKUCHEN, HEISSE-LUFT, HEILIGS-BLECHLE, FLUEGELSCHLAG, NACHTEULE. Every key keeps its own offset, held notes follow.
+- Next: the synths, GRAIN-PIANO-VST and HEULSUSE; KAVIAR, WUESTENWIND, TRAUERKLOSS, ZUPFKUCHEN, SAITENSPRUNG from their first version on.
+- Not in: tables per MIDI channel (more than 128 keys), MTS as SysEx.
+
 # HANDOFF – Branch stable (23.12.2026)
 - Neu: Branch `stable`, nächtlicher Lauf `common bump`, zentrale Abläufe `plugin-automerge.yml` / `plugin-auto-release.yml`
   (README, "Branch stable"). Pilot: DICHT.
