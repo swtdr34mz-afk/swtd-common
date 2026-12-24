@@ -1,0 +1,81 @@
+diff --git a/src/PluginProcessor.cpp b/src/PluginProcessor.cpp
+index cbfb47f..d83d666 100644
+--- a/src/PluginProcessor.cpp
++++ b/src/PluginProcessor.cpp
+@@ -361,6 +361,7 @@ bool HydrateProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
+ 
+ void HydrateProcessor::prepareToPlay(double sampleRate, int)
+ {
++    glide.prepare(sampleRate, params);
+     uiMidi.reset(sampleRate);
+     engine.prepare(sampleRate);
+     Patch cur = currentPatch();
+@@ -455,8 +456,10 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
+             pendingSet.store(true);                              /* busy: the next block */
+         else {
+             engine.setPatch(p);
+-            for (int i = 0; i < NPARAM; i++)
++            for (int i = 0; i < NPARAM; i++) {
+                 sent[i] = p.v[i];
++                glide.to(i, p.v[i], true);              /* (a whole patch: no gliding) */
++            }
+         }
+     }
+     if (stepsDirty.load()) {
+@@ -471,10 +474,12 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
+     for (int i = 0; i < NPARAM; i++) {
+         float v = value(i);
+         if (v != sent[i]) {
+-            engine.setParam(i, v);
++            if (!glide.to(i, v))
++                engine.setParam(i, v);
+             sent[i] = v;
+         }
+     }
++    glide.settle([&](int i, float v) { engine.setParam(i, v); });
+     int voices = apvts.getRawParameterValue("voices")->load() > 0.5f ? 16 : 8;
+     if (voices != sentVoices) {
+         engine.setVoices(voices);
+@@ -512,16 +517,20 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
+     keyboardState.processNextMidiBuffer(midi, 0, n, true);
+ 
+     int done = 0;
++    auto render = [&](int from, int len) {
++        glide.render(len, [&](int i, float v) { engine.setParam(i, v); },
++                     [&](int at, int k) { engine.render(L + from + at, R + from + at, k); });
++    };
+     for (const auto meta : midi) {
+         int at = juce::jlimit(0, n, meta.samplePosition);
+         if (at > done) {
+-            engine.render(L + done, R + done, at - done);
++            render(done, at - done);
+             done = at;
+         }
+         handleMidi(meta.getMessage());
+     }
+     if (n > done)
+-        engine.render(L + done, R + done, n - done);
++        render(done, n - done);
+ 
+     for (int v = 0; v < MAXV; v++)
+         voiceLevel[v].store(engine.voiceLevel(v), std::memory_order_relaxed);
+diff --git a/src/PluginProcessor.h b/src/PluginProcessor.h
+index c8c3095..0983649 100644
+--- a/src/PluginProcessor.h
++++ b/src/PluginProcessor.h
+@@ -6,6 +6,7 @@
+  * mod matrix), the host's tempo and position for the arp, the synced LFOs, envelopes and delay. */
+ #pragma once
+ #include <memory>
++#include "../common/SwtdGlide.h"
+ #include "SwtdGesture.h"
+ #include <juce_audio_utils/juce_audio_utils.h>
+ #include <atomic>
+@@ -126,6 +127,7 @@ private:
+     juce::RangedAudioParameter *prm[hy::NPARAM] = {};
+     std::atomic<float> *raw[hy::NPARAM] = {};
+     float sent[hy::NPARAM] = {};
++    swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
+     int sentVoices = -1;
+     int program = 0;
+     float lastGain = -1.0f;

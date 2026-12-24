@@ -11,12 +11,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        repo: ["AR5CH", "BA-55-VST", "BRUTKASTEN", "CRUISE", "DIGGATONI", "DOPPELKOPF", "DR34MLESS", "DROHNE", "FAKE5", "FIKH-ST", "GALA_SH-1T", "GARGOYLE-VST", "GELENKBUSFAHRER", "HARTERMIST", "HEULSUSE", "HOLYMOLY", "HOLZWEG", "HYDRATE", "JD-NEIN", "KIRRE", "Matratze", "OASE", "OBERBUERGERMEISTER", "PAPAGEI", "PEEK", "PONYHOF", "PROBLEM-10", "PROBLEM-12", "PROBLEM-6-VST", "SCHULTZ", "SOLARIUM-23A", "STABLO9000", "SUEDPOL-1A", "SUPER-GEMEIN", "SUPERLOVA", "SZPIEG", "TREEGONE", "U-BOOT", "ULIS-DMNA", "UNFASSBAR-M", "VORSPIEL", "YR-1998"]
+        repo: ["PEEK", "OBERBUERGERMEISTER", "BRUTKASTEN", "HOLYMOLY", "PONYHOF", "DOPPELKOPF", "FAKE5", "GELENKBUSFAHRER", "HARTERMIST", "STABLO9000", "TREEGONE", "JD-NEIN", "HYDRATE", "DR34MLESS", "Matratze", "OASE", "SCHULTZ", "ULIS-DMNA", "SUPERLOVA", "PROBLEM-12", "GALA_SH-1T"]
+        state: [old, new]
     steps:
       - uses: actions/checkout@v4
         with: { path: common }
       - uses: actions/checkout@v4
         with: { repository: 'swtdr34mz-afk/${{ matrix.repo }}', path: p, submodules: recursive }
+      - if: matrix.state == 'new'
+        run: |
+          cp common/SwtdGlide.h p/common/
+          cd p; git apply --verbose ../common/patches/${{ matrix.repo }}.diff
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libglu1-mesa-dev mesa-common-dev libcurl4-openssl-dev libwebkit2gtk-4.1-dev ladspa-sdk > /dev/null
@@ -34,4 +39,6 @@ jobs:
       - name: knobs
         run: |
           cd p; T=$(find b -name KnobTest -type f | head -1)
+          timeout 200 xvfb-run -a "$T" still 2>/dev/null | grep knobs > /tmp/r.txt || true; echo "::notice title=${{ matrix.repo }}::${{ matrix.state }} $(cat /tmp/r.txt)"
+          [ "${{ matrix.state }}" = old ] && exit 0
           for n in 0 1 2 3; do timeout 500 xvfb-run -a "$T" 2.0 $n 2>/dev/null | grep knobs > /tmp/r.txt || true; echo "::notice title=${{ matrix.repo }}::$(cat /tmp/r.txt)"; done

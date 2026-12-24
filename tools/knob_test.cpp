@@ -2,11 +2,13 @@
  * two notes are held - a host's automation, only coarser. A value taken as it comes makes a corner or a click right at the
  * block's start: the sound's sharpest changes gather in its first 32 samples. A gliding one spreads them. The number: how
  * much sharper the block's start is than the block's usual, against the same notes left alone.
+ *   KnobTest still: the sound with every knob at rest, as a number per program (the same before and after a change?)
  *   KnobTest [threshold] [program]      build: -DSWTD_KNOBS=ON (tools/standard.cmake) */
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <algorithm>
 #include <cstdio>
 #include <cmath>
+#include <cstring>
 #include <memory>
 #include <vector>
 juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter();
@@ -15,6 +17,29 @@ struct Head : juce::AudioPlayHead { juce::Optional<PositionInfo> getPosition() c
 int main(int argc, char **argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
+    if (argc > 1 && juce::String(argv[1]) == "still") {
+        std::printf("knobs still:");
+        for (int pr = 0; pr < 4; ++pr) {
+            std::unique_ptr<juce::AudioProcessor> q(createPluginFilter());
+            q->setRateAndBufferSizeDetails(48000.0, BLK);
+            q->setCurrentProgram(pr);
+            q->prepareToPlay(48000.0, BLK);
+            juce::AudioBuffer<float> b(juce::jmax(2, q->getTotalNumInputChannels(), q->getTotalNumOutputChannels()), BLK);
+            juce::uint64 h = 1469598103934665603ull;
+            double e = 0;
+            for (int i = 0; i < 300; ++i) {
+                juce::MidiBuffer m;
+                if (i == 4) { m.addEvent(juce::MidiMessage::noteOn(1, 45, (juce::uint8)100), 0); m.addEvent(juce::MidiMessage::noteOn(1, 57, (juce::uint8)70), 100); }
+                if (i == 200) { m.addEvent(juce::MidiMessage::noteOff(1, 45), 0); m.addEvent(juce::MidiMessage::noteOff(1, 57), 100); }
+                b.clear();
+                q->processBlock(b, m);
+                for (int k = 0; k < BLK; ++k) { const float x = b.getSample(0, k); juce::uint32 u; std::memcpy(&u, &x, 4); h = (h ^ u) * 1099511628211ull; e += (double)x * x; }
+            }
+            std::printf(" %d %s %.4f", pr, juce::String::toHexString((juce::int64)h).toRawUTF8(), std::sqrt(e / (300.0 * BLK)));
+        }
+        std::printf("\n");
+        return 0;
+    }
     const double limit = argc > 1 ? std::atof(argv[1]) : 2.0;
     std::unique_ptr<juce::AudioProcessor> p(createPluginFilter());
     Head head;

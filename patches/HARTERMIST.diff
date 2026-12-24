@@ -1,0 +1,256 @@
+diff --git a/dsp/Engine.cpp b/dsp/Engine.cpp
+index 57763d1..5017a6c 100644
+--- a/dsp/Engine.cpp
++++ b/dsp/Engine.cpp
+@@ -36,7 +36,7 @@ inline float lfoWave(int w, float ph, float sh)
+ /* ------------------------------------------------------------------- setup --- */
+ Engine::Engine()
+ {
+-    programInit(prog);
++    { Program p; programInit(p); prog = p; };
+     uint32_t s = 0xC0FFEE11u;
+     for (int c = 0; c < 17; c++)
+         chCc74[c] = 0.5f;
+@@ -105,12 +105,12 @@ void Engine::setProgram(const Program &p)
+     rebuildRoutes();
+ }
+ 
+-void Engine::setParam(int p, int v)
++void Engine::setParam(int p, float v)
+ {
+     if (p < 0 || p >= NPARAM)
+         return;
+-    int old = prog.p[p];
+-    prog.p[p] = (int16_t)std::min(std::max(v, PARAMS[p].lo), PARAMS[p].hi);
++    const float old = prog.p[p];
++    prog.set(p, std::min(std::max(v, (float)PARAMS[p].lo), (float)PARAMS[p].hi));
+     if (old == prog.p[p])
+         return;
+     if (p == P_PLAY_MODE)
+@@ -242,7 +242,7 @@ void Engine::cc74(int ch, float v)
+ int Engine::stackSize() const
+ {
+     /* TRI: pairs; DUO: two halves; UNISON: all of them (with 6 voices as the Artemis: 3 x 2, 2 x 3, 6) */
+-    switch (prog.p[P_PLAY_MODE]) {
++    switch ((int)prog.p[P_PLAY_MODE]) {
+     case PM_TRI: return 2;
+     case PM_DUO: return nVoices / 2;
+     case PM_UNISON: return nVoices;
+@@ -252,7 +252,7 @@ int Engine::stackSize() const
+ 
+ void Engine::key(int ch, int note, float vel, bool down)
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     int at = -1;
+     for (int i = 0; i < nKeys; i++)
+         if (keys[i] == note && keyCh[i] == ch)
+@@ -417,7 +417,7 @@ int Engine::findSlot()
+ void Engine::startVoice(Voice &v, int k, int ch, int note, float vel, float det, bool retrig)
+ {
+     v.kDg = -1.0f;
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     if (v.on && v.key != k && retrig && v.ae > 0.001f && v.ast != ES_IDLE && !monoMode()) {
+         /* taken while it sounds: out in 3 ms, then this note */
+         v.pend = true;
+@@ -509,7 +509,7 @@ void Engine::releaseVoice(Voice &v)
+ 
+ void Engine::monoUpdate(bool newKey)
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     const int st = stackSize();
+     if (nKeys == 0) {
+         stopNote(K_MONO);
+@@ -629,7 +629,7 @@ void Engine::stopTwice()
+ /* ------------------------------------------------------------------- REC --- */
+ void Engine::rec(bool on)
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     if (P[P_ARP_ON] && !P[P_SEQ_ON]) {
+         arpHold = on;                            /* the arpeggiator: hold */
+         if (!on)
+@@ -715,7 +715,7 @@ bool Engine::stepEdge(Stepper &s, int div, int swing, int gate, bool &gateOff)
+ 
+ void Engine::clockChunk()
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     const float dt = (float)CH / sr;
+     bpmNow = hostSync && hostPlaying ? (float)hostBpm : (float)P[P_BPM];
+     double adv = (double)(dt * bpmNow / 60.0f);
+@@ -770,7 +770,7 @@ void Engine::arpRebuild()
+ 
+ void Engine::arpStep()
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     if (arpPlaying >= 0) {
+         stopNote(K_ARP);
+         arpPlaying = -1;
+@@ -819,7 +819,7 @@ void Engine::arpStep()
+ 
+ void Engine::seqStep()
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     int n = std::max(1, (int)P[P_SEQ_STEPS]);
+     /* the step from the song's position: the same place whatever program is playing */
+     pStep = (int)(((seqS.idx % n) + n) % n);
+@@ -845,7 +845,7 @@ void Engine::seqStep()
+ /* --------------------------------------------------------------- the voice --- */
+ void Engine::voiceChunk(Voice &v, int idx, int os)
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     const float dt = (float)CH / sr, fos = sr * (float)os, ifos = 1.0f / fos;
+     const float inst = (float)P[P_INSTAB] / 100.0f;
+     const int st = stackSize();
+@@ -1217,7 +1217,7 @@ void Engine::voiceChunk(Voice &v, int idx, int os)
+ /* ------------------------------------------------------------------ render --- */
+ void Engine::chunk()
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     const float dt = (float)CH / sr;
+     {
+         const float in[3] = {bendG, mwV, atG}, kc = 1.0f - std::exp(-dt / 0.005f);
+diff --git a/dsp/Engine.h b/dsp/Engine.h
+index 736e51d..b33aaa4 100644
+--- a/dsp/Engine.h
++++ b/dsp/Engine.h
+@@ -36,6 +36,23 @@ namespace hm
+ {
+ constexpr int NV = 8, CH = 16, NKEYS = 32, MAXOS = 4;   /* (6 voices, as the Artemis, or 8) */
+ 
++/* the program as it sounds: a knob on its way (swtd::Glide) is between two steps. (Program's own p: whole numbers) */
++struct Live : Program {
++    float p[NPARAM];
++    Live &operator=(const Program &o)
++    {
++        static_cast<Program &>(*this) = o;
++        for (int i = 0; i < NPARAM; i++)
++            p[i] = o.p[i];
++        return *this;
++    }
++    void set(int i, float v)
++    {
++        p[i] = v;
++        Program::p[i] = (int16_t)(v < 0.0f ? v - 0.5f : v + 0.5f);
++    }
++};
++
+ class Engine
+ {
+ public:
+@@ -43,7 +60,7 @@ public:
+     void prepare(double sampleRate);
+     void setProgram(const Program &p);
+     const Program &program() const { return prog; }
+-    void setParam(int p, int v);
++    void setParam(int p, float v);
+     void setMod(int src, int dst, int amt);
+     void setQuality(int q) { quality = q ? 1 : 0; }
+     void setVoices(int n);                       /* 6 or 8 */
+@@ -120,7 +137,7 @@ private:
+     };
+     enum { ES_IDLE, ES_ATT, ES_DEC, ES_REL };
+ 
+-    Program prog;
++    Live prog;
+     Voice V[NV];
+     swtd_vcm_card_t vcm[NV] = {};            /* VCM: each voice its own small, fixed character */
+     float vcmAmt = -1.0f;
+diff --git a/dsp/Params.h b/dsp/Params.h
+index cc2b6bb..38edf4e 100644
+--- a/dsp/Params.h
++++ b/dsp/Params.h
+@@ -110,6 +110,7 @@ void fxSliderText(int page, int type, int slider, int v, bool synced, char *out,
+ /* the value as the screen shows it */
+ void paramText(int p, int v, char *out, int n, bool synced = false);   /* synced: LFO SYNC on BPM (the LFO rates show divisions) */
+ inline float norm(int p, int v) { return (float)(v - PARAMS[p].lo) / (float)(PARAMS[p].hi - PARAMS[p].lo); }
++inline float norm(int p, float v) { return (v - (float)PARAMS[p].lo) / (float)(PARAMS[p].hi - PARAMS[p].lo); }   /* (a knob on its way) */
+ 
+ /* the LFOs' rates (Hz) free: LFO 1 0.1 .. 25 Hz, LFO 2 0.05 .. 30 Hz */
+ float lfo1Hz(float x);
+diff --git a/src/PluginProcessor.cpp b/src/PluginProcessor.cpp
+index c13d89f..beb09fe 100644
+--- a/src/PluginProcessor.cpp
++++ b/src/PluginProcessor.cpp
+@@ -333,6 +333,7 @@ bool HartermistProcessor::isBusesLayoutSupported(const BusesLayout &layouts) con
+ 
+ void HartermistProcessor::prepareToPlay(double sampleRate, int)
+ {
++    glide.prepare(sampleRate, params);
+     engine.prepare(sampleRate);
+     Program cur = currentProgram();
+     {
+@@ -434,17 +435,21 @@ void HartermistProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
+             pendingSet.store(true);                              /* busy: the next block */
+         else {
+             engine.setProgram(p);
+-            for (int i = 0; i < NPARAM; i++)
++            for (int i = 0; i < NPARAM; i++) {
+                 sent[i] = p.p[i];
++                glide.to(i, (float)p.p[i], true);      /* (a whole program: no gliding) */
++            }
+         }
+     }
+     for (int i = 0; i < NPARAM; i++) {
+         int v = value(i);
+         if (v != sent[i]) {
+-            engine.setParam(i, v);
++            if (!glide.to(i, (float)v))
++                engine.setParam(i, (float)v);
+             sent[i] = (int16_t)v;
+         }
+     }
++    glide.settle([&](int i, float v) { engine.setParam(i, v); });
+     bool mpe = apvts.getRawParameterValue("mpe")->load() > 0.5f || mpeAuto;
+     int mpb = (int)std::lround(apvts.getRawParameterValue("mpe_pb")->load());
+     if (mpe != sentMpe || mpb != sentMpePb) {
+@@ -501,16 +506,20 @@ void HartermistProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
+ 
+ 
+     int done = 0;
++    auto render = [&](int from, int len) {
++        glide.render(len, [&](int i, float v) { engine.setParam(i, v); },
++                     [&](int at, int k) { engine.render(L + from + at, R + from + at, k); });
++    };
+     for (const auto meta : midi) {
+         int at = juce::jlimit(0, n, meta.samplePosition);
+         if (at > done) {
+-            engine.render(L + done, R + done, at - done);
++            render(done, at - done);
+             done = at;
+         }
+         handleMidi(meta.getMessage());
+     }
+     if (n > done)
+-        engine.render(L + done, R + done, n - done);
++        render(done, n - done);
+ 
+     for (int v = 0; v < NV; v++)
+         voiceLevel[v].store(engine.voiceLevel(v), std::memory_order_relaxed);
+diff --git a/src/PluginProcessor.h b/src/PluginProcessor.h
+index 4c78243..b0025cf 100644
+--- a/src/PluginProcessor.h
++++ b/src/PluginProcessor.h
+@@ -7,6 +7,7 @@
+  * on the engine (the transport, REC, the mod matrix) come through a small queue. */
+ #pragma once
+ #include <memory>
++#include "../common/SwtdGlide.h"
+ #include "SwtdMidiLearn.h"
+ #include <juce_audio_utils/juce_audio_utils.h>
+ #include <atomic>
+@@ -110,6 +111,7 @@ private:
+     hm::Engine engine;
+     juce::RangedAudioParameter *params[hm::NPARAM] = {};
+     int16_t sent[hm::NPARAM] = {};
++    swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
+     int program = 0;
+     float lastGain = -1.0f;
+     bool sentMpe = false;

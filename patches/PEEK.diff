@@ -1,0 +1,278 @@
+diff --git a/dsp/Engine.cpp b/dsp/Engine.cpp
+index 9954572..baaff9c 100644
+--- a/dsp/Engine.cpp
++++ b/dsp/Engine.cpp
+@@ -65,7 +65,11 @@ const char *const RHYTHM[NRHYTHM] = {
+ /* ------------------------------------------------------------------- setup --- */
+ Engine::Engine()
+ {
+-    patchInit(pt);
++    {
++        Patch p;
++        patchInit(p);
++        setPatch(p);
++    }
+     for (int i = 0; i < MAXV; i++) {
+         Voice &v = V[i];
+         v.seed = 0x1234567u + 0x9E3779B9u * (uint32_t)(i + 1);
+@@ -97,15 +101,16 @@ void Engine::prepare(double sampleRate)
+ 
+ void Engine::setPatch(const Patch &p)
+ {
+-    pt = p;
++    for (int i = 0; i < NPARAM; i++)
++        pt.v[i] = p.v[i];
+ }
+ 
+-void Engine::setParam(int p, int v)
++void Engine::setParam(int p, float v)
+ {
+     if (p < 0 || p >= NPARAM)
+         return;
+-    pt.v[p] = (int16_t)v;
+-    if (p == P_ARP_ON && !v)
++    pt.v[p] = v;
++    if (p == P_ARP_ON && v == 0.0f)
+         arpAllOff();
+ }
+ 
+@@ -328,7 +333,7 @@ void Engine::stopNote(int key)
+ 
+ void Engine::envGate(Env &e, int base, const Voice &v, bool legato)
+ {
+-    const int16_t *P = pt.v + base;
++    const float *P = pt.v + base;
+     float vs = (float)P[ENV_VEL] / 64.0f;
+     e.vs = vs >= 0.0f ? 1.0f - vs * (1.0f - v.vel) : 1.0f + vs * v.vel;
+     if (legato && P[ENV_TRIG] == 0 && e.st != ES_IDLE && e.st != ES_REL)
+@@ -425,7 +430,7 @@ void Engine::startVoice(Voice &v, int key, int note, float vel, int uni, bool le
+         envGate(v.e[k], k == 0 ? P_AENV : k == 1 ? P_M1ENV : P_M2ENV, v, legatoNow);
+     /* LFO 1 and 2: their phase (unless free), their fade */
+     for (int k = 0; k < 2; k++) {
+-        const int16_t *Q = pt.v + (k ? P_LFO2 : P_LFO1);
++        const float *Q = pt.v + (k ? P_LFO2 : P_LFO1);
+         Lfo &l = v.l[k];
+         bool retrig = !legatoNow || Q[LFO_TRIG] == 1;
+         if (retrig && Q[LFO_PHASE] > 0) {
+@@ -583,7 +588,7 @@ void Engine::arpStep()
+ {
+     if (arpN == 0)
+         return;
+-    const int16_t *P = pt.v;
++    const float *P = pt.v;
+     /* the rhythm: this step a note or a rest */
+     const char *rh = RHYTHM[clampi(P[P_ARP_RHYTHM], 1, NRHYTHM) - 1];
+     bool play = rh[arpRhythmStep & 15] == 'x';
+@@ -694,7 +699,7 @@ void Engine::clockChunk()
+ /* --------------------------------------------------------------- modulation --- */
+ float Engine::lfoHz(int k, float extra) const
+ {
+-    const int16_t *Q = pt.v + (k ? P_LFO2 : P_LFO1);
++    const float *Q = pt.v + (k ? P_LFO2 : P_LFO1);
+     if (Q[LFO_RANGE] == LR_SYNC)
+         return bpmCur / 60.0f / LFOSYNC_BEATS[clampi(Q[LFO_SYNC], 0, NLFOSYNC - 1)];
+     float r = clampf((float)Q[LFO_RATE] + extra, 0.0f, 255.0f);
+@@ -739,8 +744,8 @@ void Engine::modulate(Voice &v)
+     std::memset(d, 0, sizeof v.dst);
+     v.srcNoise = rndF(v.seed);
+     for (int k = 0; k < 16; k++) {
+-        const int16_t *M = pt.v + P_MOD1 + k * MOD_N;
+-        int depth = M[MOD_DEPTH];
++        const float *M = pt.v + P_MOD1 + k * MOD_N;
++        float depth = M[MOD_DEPTH];
+         if (depth == 0)
+             continue;
+         float a = srcValue(&v, M[MOD_SA]) * srcValue(&v, M[MOD_SB]);
+@@ -811,7 +816,7 @@ static inline void envStep(float &v, float &t, uint8_t &st, int &rep, float dly,
+ /* --------------------------------------------------------------- the voice --- */
+ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
+ {
+-    const int16_t *P = pt.v;
++    const float *P = pt.v;
+     const float dt = 1.0f / sr, cdt = (float)CH / sr;
+     modulate(v);
+     const float *d = v.dst;
+@@ -827,7 +832,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
+     float ka[3], kd[3], kr[3], sus[3], dly[3], hold[3];
+     int reps[3];
+     for (int k = 0; k < 3; k++) {
+-        const int16_t *E = P + (k == 0 ? P_AENV : k == 1 ? P_M1ENV : P_M2ENV);
++        const float *E = P + (k == 0 ? P_AENV : k == 1 ? P_M1ENV : P_M2ENV);
+         int offs = k == 0 ? 0 : k == 1 ? 3 : 6;
+         float mA = d[(k == 0 ? D_AENV_A : k == 1 ? D_M1ENV_A : D_M2ENV_A)];
+         float mD = d[(k == 0 ? D_AENV_D : k == 1 ? D_M1ENV_D : D_M2ENV_D)];
+@@ -844,7 +849,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
+     /* LFO 1 and 2: rate, fade, slew */
+     float lhz[2], lfadeT[2], lslew[2];
+     for (int k = 0; k < 2; k++) {
+-        const int16_t *Q = P + (k ? P_LFO2 : P_LFO1);
++        const float *Q = P + (k ? P_LFO2 : P_LFO1);
+         lhz[k] = lfoHz(k, d[k ? D_LFO2RATE : D_LFO1RATE]);
+         lfadeT[k] = fadeSec((float)Q[LFO_FADE]);
+         float s = (float)Q[LFO_SLEW] / 127.0f;
+@@ -869,7 +874,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
+     float uni = N > 1 ? v.uniDet * (float)P[P_UNIDET] / 127.0f * 0.5f : 0.0f;   /* (semitones) */
+     float fixed[3], base[3], e2s[3], l2s[3], bendS[3];
+     for (int k = 0; k < 3; k++) {
+-        const int16_t *O = P + P_OSC1 + k * OSC_N;
++        const float *O = P + P_OSC1 + k * OSC_N;
+         fixed[k] = (float)O[OSC_FIXNOTE];
+         base[k] = (float)(12 * (O[OSC_RANGE] - 1) + O[OSC_COARSE]) + (float)O[OSC_FINE] * 0.01f + d[D_O123PITCH] +
+                   d[D_O1PITCH + k] + v.divO[k] * common + v.drift[k] + uni + swtd_vcm_cents(&vc[k], v.pitch) * 0.01f;
+@@ -890,7 +895,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
+     OscSet set[3];
+     float shBase[3], shEnv[3], shLfo[3];
+     for (int k = 0; k < 3; k++) {
+-        const int16_t *O = P + P_OSC1 + k * OSC_N;
++        const float *O = P + P_OSC1 + k * OSC_N;
+         OscSet &s = set[k];
+         s.wave = O[OSC_WAVE];
+         s.tab = tab;
+@@ -983,7 +988,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
+         /* LFO 1, 2 */
+         float lf[2];
+         for (int k = 0; k < 2; k++) {
+-            const int16_t *Q = P + (k ? P_LFO2 : P_LFO1);
++            const float *Q = P + (k ? P_LFO2 : P_LFO1);
+             Lfo &l = v.l[k];
+             float raw;
+             if (Q[LFO_COMMON] && !monoMode) {
+@@ -1004,7 +1009,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
+             if (lfadeT[k] > 0.0f) {
+                 l.fade += dt;
+                 float x = l.fade / lfadeT[k];
+-                switch (Q[LFO_FMODE]) {
++                switch ((int)Q[LFO_FMODE]) {
+                 case FM_FADEIN: f = minf(x, 1.0f); break;
+                 case FM_FADEOUT: f = maxf(1.0f - x, 0.0f); break;
+                 case FM_GATEIN: f = x < 1.0f ? 0.0f : 1.0f; break;
+@@ -1200,12 +1205,12 @@ void Engine::chunk()
+         int type;
+         float slew = 0.0f;
+         if (k < 2) {
+-            const int16_t *Q = pt.v + (k ? P_LFO2 : P_LFO1);
++            const float *Q = pt.v + (k ? P_LFO2 : P_LFO1);
+             hz = lfoHz(k, 0.0f);
+             type = Q[LFO_TYPE];
+             slew = (float)Q[LFO_SLEW] / 127.0f;
+         } else {
+-            const int16_t *Q = pt.v + (k == 2 ? P_LFO3 : P_LFO4);
++            const float *Q = pt.v + (k == 2 ? P_LFO3 : P_LFO4);
+             type = Q[L34_WAVE];
+             slew = (float)Q[L34_SLEW] / 127.0f;
+             if (Q[L34_SYNC] > 0) {
+@@ -1254,11 +1259,11 @@ void Engine::chunk()
+     lfoShow[3] = gOut[3];
+     /* the effects: their settings, then the FX matrix (sources from the newest voice) */
+     {
+-        const int16_t *P = pt.v;
++        const float *P = pt.v;
+         float fd[NFXDST] = {};
+         const Voice *nv = newest >= 0 ? &V[newest] : nullptr;
+         for (int k = 0; k < 4; k++) {
+-            const int16_t *M = P + P_FXMOD1 + k * MOD_N;
++            const float *M = P + P_FXMOD1 + k * MOD_N;
+             if (M[MOD_DEPTH] == 0)
+                 continue;
+             float a = srcValue(nv, M[MOD_SA]) * srcValue(nv, M[MOD_SB]);
+diff --git a/dsp/Engine.h b/dsp/Engine.h
+index 7c6afd0..cd64d08 100644
+--- a/dsp/Engine.h
++++ b/dsp/Engine.h
+@@ -34,8 +34,7 @@ public:
+     Engine();
+     void prepare(double sampleRate);
+     void setPatch(const Patch &p);
+-    const Patch &patch() const { return pt; }
+-    void setParam(int p, int v);
++    void setParam(int p, float v);
+     void setVoices(int n);                       /* 8 or 16 */
+     void setQuality(int q) { quality = q ? 1 : 0; }   /* 1 HIGH: the voices at 4x; 0 ECO: at 2x */
+     int voiceCount() const { return nVoices; }
+@@ -123,7 +122,7 @@ private:
+         float srcNoise = 0.0f;
+     };
+ 
+-    Patch pt;
++    struct Live { float v[NPARAM]; } pt;   /* the patch as it sounds: a knob on its way (swtd::Glide) is between two steps */
+     Fx fx;
+     FxSet fxs;
+     Voice V[MAXV];
+@@ -186,7 +185,7 @@ private:
+     float srcValue(const Voice *v, int s) const;
+     float lfoHz(int k, float extra) const;
+     void envGate(Env &e, int base, const Voice &v, bool legato);
+-    int unisonN() const { return UNISON_VOICES[pt.v[P_UNISON]]; }
++    int unisonN() const { return UNISON_VOICES[(int)pt.v[P_UNISON]]; }
+     bool mono() const { return pt.v[P_MODE] <= VM_MONO2; }
+     unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
+     unsigned keyAgain[128] = {};   /* when it came again (the old note-off follows at once, in a DAW) */
+diff --git a/src/PluginProcessor.cpp b/src/PluginProcessor.cpp
+index 10e5194..087fa0f 100644
+--- a/src/PluginProcessor.cpp
++++ b/src/PluginProcessor.cpp
+@@ -313,6 +313,7 @@ void PeekProcessor::prepareToPlay(double sampleRate, int)
+     uiMidi.reset(sampleRate);
+     engine.prepare(sampleRate);
+     guard.prepare((float)sampleRate);
++    glide.prepare(sampleRate, params);
+     pendingSet.store(true);
+     sentVoices = -1;
+     lastGain = -1.0f;
+@@ -395,10 +396,12 @@ void PeekProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
+     for (int i = 0; i < NPARAM; i++) {
+         int v = (int)std::lround(params[i]->convertFrom0to1(params[i]->getValue()));
+         if (all || v != sent[i]) {
+-            engine.setParam(i, v);
++            if (!glide.to(i, (float)v, all))
++                engine.setParam(i, (float)v);
+             sent[i] = (int16_t)v;
+         }
+     }
++    glide.settle([&](int i, float v) { engine.setParam(i, v); });
+     int voices = apvts.getRawParameterValue("voices")->load() > 0.5f ? 16 : 8;
+     if (voices != sentVoices) {
+         engine.setVoices(voices);
+@@ -450,16 +453,20 @@ void PeekProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
+     uiMidi.removeNextBlockOfMessages(midi, n);
+ 
+     int done = 0;
++    auto render = [&](int from, int len) {
++        glide.render(len, [&](int i, float v) { engine.setParam(i, v); },
++                     [&](int at, int k) { engine.render(L + from + at, R + from + at, k); });
++    };
+     for (const auto meta : midi) {
+         int at = juce::jlimit(0, n, meta.samplePosition);
+         if (at > done) {
+-            engine.render(L + done, R + done, at - done);
++            render(done, at - done);
+             done = at;
+         }
+         handleMidi(meta.getMessage());
+     }
+     if (n > done)
+-        engine.render(L + done, R + done, n - done);
++        render(done, n - done);
+ 
+     /* for the editor */
+     for (int v = 0; v < MAXV; v++)
+diff --git a/src/PluginProcessor.h b/src/PluginProcessor.h
+index 90635b3..249eea1 100644
+--- a/src/PluginProcessor.h
++++ b/src/PluginProcessor.h
+@@ -6,6 +6,7 @@
+  * and position for the clock. The panel's buttons that act on the engine (ANIMATE, HOLD, AUDITION, ...) come through
+  * a small queue. */
+ #pragma once
++#include "../common/SwtdGlide.h"
+ #include <memory>
+ #include <juce_audio_utils/juce_audio_utils.h>
+ #include <atomic>
+@@ -109,6 +110,7 @@ private:
+     pk::Engine engine;
+     juce::RangedAudioParameter *params[pk::NPARAM] = {};
+     int16_t sent[pk::NPARAM] = {};
++    swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
+     int sentVoices = -1;
+     int program = 0;
+     float lastGain = -1.0f;

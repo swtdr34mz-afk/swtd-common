@@ -1,0 +1,178 @@
+diff --git a/dsp/Engine.cpp b/dsp/Engine.cpp
+index 2d09993..82b5da5 100644
+--- a/dsp/Engine.cpp
++++ b/dsp/Engine.cpp
+@@ -19,7 +19,7 @@ static void levels(float odd, float even, int m, float tilt, float *amp, int n,
+ 
+ Engine::Engine()
+ {
+-    programInit(prog);
++    { Program p; programInit(p); prog = p; };
+     for (int i = 0; i < NPARAM; i++)
+         pv[i] = prog.p[i];
+     fre.assign(TBL, 0.0f);
+@@ -78,7 +78,7 @@ void Engine::setProgram(const Program &p)
+     morphJumped = false;
+ }
+ 
+-void Engine::setParam(int p, int v)
++void Engine::setParam(int p, float v)
+ {
+     if (p < 0 || p >= NPARAM)
+         return;
+@@ -98,7 +98,7 @@ void Engine::setParam(int p, int v)
+                 }
+     }
+     pv[p] = v;
+-    prog.p[p] = (int16_t)v;
++    prog.set(p, v);
+ }
+ 
+ void Engine::captureMorph(int which)
+@@ -451,7 +451,7 @@ void Engine::noteOn(int note, float vel)
+         loopRecord(note, (int)std::lround(vel * 127.0f), true);
+     int ch = noteCh;
+     int idx = -1;
+-    switch (pv[P_ASSIGN]) {
++    switch ((int)pv[P_ASSIGN]) {
+     case AS_CHANNEL:
+         if (ch < 1 || ch > NVOICE)
+             return;
+@@ -673,7 +673,7 @@ void Engine::physics(float dt)
+     static const float DIV[7] = {16.0f, 8.0f, 4.0f, 2.0f, 1.0f, 0.5f, 0.25f};
+     static const float OFX[NBALL] = {0.0f, 0.5f, 0.25f, 0.75f, 0.125f}, OFY[NBALL] = {0.25f, 0.0f, 0.75f, 0.5f, 0.625f};
+     static const float YR[NBALL] = {2.0f, 1.0f, 2.0f, 4.0f, 1.0f};
+-    const float div = DIV[std::min(6, pv[P_PHYS_SPEED] * 7 / 128)];
++    const float div = DIV[std::min(6, (int)(pv[P_PHYS_SPEED] * 7 / 128))];
+     if (sync)
+         speed = 250.0f / std::max(0.01f, div * 60.0f / bpm);   /* (the wave offsets keep their pace) */
+     for (int b = 0; b < NBALL; b++) {
+diff --git a/dsp/Engine.h b/dsp/Engine.h
+index 89630c7..01df1d7 100644
+--- a/dsp/Engine.h
++++ b/dsp/Engine.h
+@@ -18,6 +18,23 @@ constexpr int NOSC = NVOICE, CH = 32;
+ constexpr int TBL = 2048, TBLMASK = TBL - 1;
+ constexpr int LOOP_MAX = 3000;
+ 
++/* the program as it sounds: a knob on its way (swtd::Glide) is between two steps. (Program's own p: whole numbers) */
++struct Live : Program {
++    float p[NPARAM];
++    Live &operator=(const Program &o)
++    {
++        static_cast<Program &>(*this) = o;
++        for (int i = 0; i < NPARAM; i++)
++            p[i] = o.p[i];
++        return *this;
++    }
++    void set(int i, float v)
++    {
++        p[i] = v;
++        Program::p[i] = (int16_t)(v < 0.0f ? v - 0.5f : v + 0.5f);
++    }
++};
++
+ class Engine
+ {
+ public:
+@@ -25,7 +42,7 @@ public:
+     void prepare(double sampleRate);
+     void setProgram(const Program &p);
+     const Program &program() const { return prog; }
+-    void setParam(int p, int v);
++    void setParam(int p, float v);
+     void setQuality(int) {}
+     void startWarmUp() {}
+     void stopWarmUp() {}
+@@ -123,9 +140,9 @@ private:
+         int sparkH = 0;
+     };
+     Voice V[NOSC];
+-    Program prog;
++    Live prog;
+     float sr = 48000.0f;
+-    int pv[NPARAM] = {};
++    float pv[NPARAM] = {};
+ 
+     /* the parameters as heard (after morph, lock and the balls) */
+     float eff[NVOICE][6] = {};
+diff --git a/src/PluginProcessor.cpp b/src/PluginProcessor.cpp
+index 0685195..81ab93b 100644
+--- a/src/PluginProcessor.cpp
++++ b/src/PluginProcessor.cpp
+@@ -287,6 +287,7 @@ bool StbProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
+ 
+ void StbProcessor::prepareToPlay(double sampleRate, int)
+ {
++    glide.prepare(sampleRate, params);
+     uiMidi.reset(sampleRate);
+     engine.prepare(sampleRate);
+     if (!warmedUp) {                             /* (the first start only: as a hardware synth switched on cold) */
+@@ -403,18 +404,22 @@ void StbProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuff
+             pendingSet.store(true);                              /* busy: the next block */
+         else {
+             engine.setProgram(p);
+-            for (int i = 0; i < NPARAM; i++)
++            for (int i = 0; i < NPARAM; i++) {
+                 sent[i] = p.p[i];
++                glide.to(i, (float)p.p[i], true);      /* (a whole program: no gliding) */
++            }
+         }
+     }
+     /* the parameters, when they change */
+     for (int i = 0; i < NPARAM; i++) {
+         int v = (int)std::lround(params[i]->convertFrom0to1(params[i]->getValue()));
+         if (v != sent[i]) {
+-            engine.setParam(i, v);
++            if (!glide.to(i, (float)v))
++                engine.setParam(i, (float)v);
+             sent[i] = (int16_t)v;
+         }
+     }
++    glide.settle([&](int i, float v) { engine.setParam(i, v); });
+     transpose = (int)std::lround(apvts.getRawParameterValue("transpose")->load());
+     engine.setQuality(apvts.getRawParameterValue("quality")->load() > 0.5f ? 1 : 0);
+     if (apvts.getRawParameterValue("warmup")->load() < 0.5f)
+@@ -473,16 +478,20 @@ void StbProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuff
+     uiMidi.removeNextBlockOfMessages(midi, n);
+ 
+     int done = 0;
++    auto render = [&](int from, int len) {
++        glide.render(len, [&](int i, float v) { engine.setParam(i, v); },
++                     [&](int at, int k) { engine.render(L + from + at, R + from + at, k); });
++    };
+     for (const auto meta : midi) {
+         int at = juce::jlimit(0, n, meta.samplePosition);
+         if (at > done) {
+-            engine.render(L + done, R + done, at - done);
++            render(done, at - done);
+             done = at;
+         }
+         handleMidi(meta.getMessage());
+     }
+     if (n > done)
+-        engine.render(L + done, R + done, n - done);
++        render(done, n - done);
+ 
+     /* for the editor: the scope (mono), from the newest rising zero crossing that leaves SCOPE_N samples after it */
+     {
+diff --git a/src/PluginProcessor.h b/src/PluginProcessor.h
+index 76cb378..d26466f 100644
+--- a/src/PluginProcessor.h
++++ b/src/PluginProcessor.h
+@@ -8,6 +8,7 @@
+ #pragma once
+ #include <juce_audio_utils/juce_audio_utils.h>
+ #include <atomic>
++#include "../common/SwtdGlide.h"
+ #include "Engine.h"
+ #include "Presets.h"
+ #include "SwtdRemote.h"
+@@ -123,6 +124,7 @@ private:
+     f5::Engine engine;
+     juce::RangedAudioParameter *params[f5::NPARAM] = {};
+     int16_t sent[f5::NPARAM] = {};
++    swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
+     int sentVoices = -1;
+     int program = 0;
+     float lastGain = -1.0f;

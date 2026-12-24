@@ -1,0 +1,304 @@
+diff --git a/dsp/Engine.cpp b/dsp/Engine.cpp
+index bb51ed0..8aee74c 100644
+--- a/dsp/Engine.cpp
++++ b/dsp/Engine.cpp
+@@ -75,8 +75,8 @@ constexpr float VOICE_GAIN = 0.30f;
+ 
+ inline float envSec(float v) { return v <= 0.0f ? 0.0006f : 0.0006f * std::exp2(v * (15.5f / 127.0f)); }   /* 0.6 ms .. 27 s */
+ inline float glideSec(float v) { return 0.0008f * std::exp2(v * (13.6f / 127.0f)); }
+-inline float bip(int v) { return ((float)v - 127.0f) / 127.0f; }
+-inline float levelG(int v) { return std::pow((float)v / 127.0f, 1.6f); }
++inline float bip(float v) { return ((float)v - 127.0f) / 127.0f; }
++inline float levelG(float v) { return std::pow((float)v / 127.0f, 1.6f); }
+ inline float osc3Semis(int oct)                   /* osc 3's OCTAVE: LO, -2 .. +2 */
+ {
+     return oct == 0 ? -96.0f : (float)(oct - 3) * 12.0f;
+@@ -86,7 +86,7 @@ inline float osc3Semis(int oct)                   /* osc 3's OCTAVE: LO, -2 .. +
+ /* ------------------------------------------------------------------- setup --- */
+ Engine::Engine()
+ {
+-    programInit(prog);
++    { Program p; programInit(p); prog = p; };
+     tab = blepTables();
+     uint32_t s = 0xC0FFEE11u;
+     for (int i = 0; i <= MAXV; i++) {
+@@ -139,12 +139,12 @@ void Engine::setProgram(const Program &p)
+     prog.p[P_SEQ_ON] = 0;
+     rec = false;
+ }
+-void Engine::setParam(int p, int v)
++void Engine::setParam(int p, float v)
+ {
+     if (p < 0 || p >= NPARAM)
+         return;
+-    int old = prog.p[p];
+-    prog.p[p] = (int16_t)clampf((float)v, (float)PARAMS[p].lo, (float)PARAMS[p].hi);
++    const float old = prog.p[p];
++    prog.set(p, clampf(v, (float)PARAMS[p].lo, (float)PARAMS[p].hi));
+     if (p == P_SPLIT_ON && old && !prog.p[p])
+         bassStop();
+ }
+@@ -229,7 +229,7 @@ bool Engine::bassKey(int note, float vel, bool down)
+ 
+ void Engine::bassPlay(int note, float vel, bool legato)
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     Voice &v = V[MAXV];
+     float target = (float)(note + (P[P_SPLIT_OCT] - 2) * 12);
+     bool fresh = !v.on;
+@@ -278,7 +278,7 @@ void Engine::bassStop()
+ 
+ void Engine::key(int note, float vel, bool down)
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     int at = -1;
+     for (int i = 0; i < nKeys; i++)
+         if (keys[i] == note)
+@@ -364,7 +364,7 @@ void Engine::key(int note, float vel, bool down)
+ void Engine::playNote(int k, int note, float vel)
+ {
+     /* the arp's and the sequencer's notes with UNISON on: each a stack of its own */
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     int n = 1;
+     float det = 0.0f;
+     if (P[P_UNISON] && k >= K_ARP) {
+@@ -427,7 +427,7 @@ int Engine::findVoice()
+ void Engine::startVoice(Voice &v, int k, int note, float vel, float det, bool retrig)
+ {
+     v.kFb = v.kDrv = -1.0f;
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     {   /* MPE: a note on its own channel starts with that channel's bend, pressure and slide */
+         const bool own = mpe && noteCh >= 2;
+         v.ch = noteCh;
+@@ -513,7 +513,7 @@ void Engine::voiceKill(Voice &v)
+ 
+ void Engine::unisonUpdate(bool newKey, bool keyUp)
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     if (nKeys == 0) {
+         stopNote(K_UNI);
+         anyHeld = false;
+@@ -760,7 +760,7 @@ bool Engine::clockBeat() const { return pos - std::floor(pos) < 0.5; }
+ 
+ void Engine::clockChunk()
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     float dt = (float)CH / sr;
+     bpmNow = hostSync ? (float)hostBpm : (float)P[P_BPM];
+     pos += (double)(dt * bpmNow / 60.0f);
+@@ -834,7 +834,7 @@ void Engine::arpRebuild()
+ 
+ void Engine::arpStep()
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     if (arpN == 0)
+         return;
+     if (arpPlaying >= 0) {
+@@ -918,7 +918,7 @@ void Engine::polyStep()
+  * past the top, so it ends sharp), decay and release exponential; tscale: VINTAGE's spread */
+ float Engine::envTarget(Env &e, int base, float tscale, float *tgt, bool *att) const
+ {
+-    const int16_t *Q = prog.p + base;
++    const float *Q = prog.p + base;
+     *att = false;
+     if (e.st == ES_ATT && e.v >= 0.9999f) {
+         e.v = 1.0f;
+@@ -949,7 +949,7 @@ float Engine::envTarget(Env &e, int base, float tscale, float *tgt, bool *att) c
+ /* --------------------------------------------------------------- the voice --- */
+ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     const float dt = (float)CH / sr, isr = 1.0f / sr;
+     const float vint = (float)P[P_VINTAGE] / 127.0f;
+ 
+@@ -1311,7 +1311,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
+ /* ------------------------------------------------------------------ render --- */
+ void Engine::chunk()
+ {
+-    const int16_t *P = prog.p;
++    const float *P = prog.p;
+     const float dt = (float)CH / sr;
+     {
+         const float in[3] = {bendV, mwV, prV}, kc = 1.0f - std::exp(-dt / 0.005f);
+@@ -1333,7 +1333,7 @@ void Engine::chunk()
+         float hz;
+         bool synced = P[P_LFO_SYNC] != 0;
+         if (synced) {
+-            int i = std::min(15, std::max(0, P[P_LFO_FREQ] * 16 / 256));
++            int i = std::min(15, std::max(0, (int)(P[P_LFO_FREQ] * 16 / 256)));
+             hz = bpmNow / 60.0f / LFO_SYNC_Q[i];
+         } else
+             hz = lfoHzOf(P[P_LFO_FREQ]);
+diff --git a/dsp/Engine.h b/dsp/Engine.h
+index 71d9166..91c4d76 100644
+--- a/dsp/Engine.h
++++ b/dsp/Engine.h
+@@ -32,6 +32,23 @@ constexpr int MAXV = 12, CH = 16, NKEYS = 32;
+ enum { SM_G1, SM_G2, SM_G3, SM_GN, SM_CUT, SM_ENV, SM_RES, SM_FB, SM_DRV, SM_AMP, SM_PGM, SM_PAN, SM_PW1, SM_PW2, SM_PW3,
+        SM_MODE, NSM };
+ 
++/* the program as it sounds: a knob on its way (swtd::Glide) is between two steps. (Program's own p: whole numbers) */
++struct Live : Program {
++    float p[NPARAM];
++    Live &operator=(const Program &o)
++    {
++        static_cast<Program &>(*this) = o;
++        for (int i = 0; i < NPARAM; i++)
++            p[i] = o.p[i];
++        return *this;
++    }
++    void set(int i, float v)
++    {
++        p[i] = v;
++        Program::p[i] = (int16_t)(v < 0.0f ? v - 0.5f : v + 0.5f);
++    }
++};
++
+ class Engine
+ {
+ public:
+@@ -40,7 +57,7 @@ public:
+     void prepare(double sampleRate);
+     void setProgram(const Program &p);           /* the whole program, any time (a block's start) */
+     const Program &program() const { return prog; }
+-    void setParam(int p, int v);
++    void setParam(int p, float v);
+     void setVoices(int n);                       /* 6 or 12 */
+     void setQuality(int q) { quality = q ? 1 : 0; }   /* 1 HIGH: the filters at 4x; 0 ECO: 2x */
+     int voiceCount() const { return nVoices; }
+@@ -123,7 +140,7 @@ private:
+         float gmul = 1.0f;                       /* (the LOW SPLIT voice: its VOLUME) */
+     };
+ 
+-    Program prog;
++    Live prog;
+     swtd_vcm_card_t vcm[MAXV + 1];              /* VCM: a card per voice */
+     float vcmAmt = -1.0f;
+     Voice V[MAXV + 1];                           /* the last: LOW SPLIT's voice */
+diff --git a/dsp/Params.cpp b/dsp/Params.cpp
+index f991bba..ed7417c 100644
+--- a/dsp/Params.cpp
++++ b/dsp/Params.cpp
+@@ -147,7 +147,7 @@ const ParamDef PARAMS[NPARAM] = {
+ /* PITCH, osc 2 and 3: the middle (188, where the factory programs keep it) is in tune; a few steps either side are
+  * cents (the factory's 193 and 182 a slight beat), further out semitones, up to +7 at the top and a fifth down at
+  * 120; under 120 the knob goes on down, to two octaves under */
+-float pitchSemis(int v)
++float pitchSemis(float v)
+ {
+     if (v >= 188) {
+         float x = (float)(v - 188) / 66.0f;
+@@ -160,7 +160,7 @@ float pitchSemis(int v)
+     return -7.0f - 17.0f * (float)(120 - v) / 120.0f;
+ }
+ 
+-float lfoHzOf(int v) { return 0.03f * std::exp2((float)v * (14.5f / 255.0f)); }
++float lfoHzOf(float v) { return 0.03f * std::exp2((float)v * (14.5f / 255.0f)); }
+ 
+ static const char *const LFOSYNC_NAME[16] = {"8 bars", "4 bars", "2 bars", "1 bar", "1/2 dot", "1/2",   "1/4 dot", "1/4",
+                                              "1/4 T",  "1/8 dot", "1/8",  "1/8 T", "1/16",    "1/16 T", "1/32", "1/64"};
+diff --git a/dsp/Params.h b/dsp/Params.h
+index 0f6067e..d09ee7b 100644
+--- a/dsp/Params.h
++++ b/dsp/Params.h
+@@ -92,9 +92,9 @@ extern const char *const ARPMODE_NAME[NARPMODE];
+ extern const char *const KEYMODE_NAME[NKEYMODE];
+ 
+ /* PITCH: the knob's value as semitones (fine round the middle, wide at the ends: the Trigon's) */
+-float pitchSemis(int v);
++float pitchSemis(float v);
+ /* the LFO's rate (Hz), free */
+-float lfoHzOf(int v);
++float lfoHzOf(float v);
+ /* the value as the display shows it */
+ void paramText(int p, int v, char *out, int n, bool synced = false);
+ /* the three characters of the Trigon's LED display for a value */
+diff --git a/src/PluginProcessor.cpp b/src/PluginProcessor.cpp
+index 14fde51..433ac9b 100644
+--- a/src/PluginProcessor.cpp
++++ b/src/PluginProcessor.cpp
+@@ -392,6 +392,7 @@ bool TreegoneProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
+ 
+ void TreegoneProcessor::prepareToPlay(double sampleRate, int)
+ {
++    glide.prepare(sampleRate, params);
+     engine.prepare(sampleRate);
+     Program cur = currentProgram();
+     {
+@@ -486,8 +487,10 @@ void TreegoneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Mid
+             pendingSet.store(true);                              /* busy: the next block */
+         else {
+             engine.setProgram(p);
+-            for (int i = 0; i < NPARAM; i++)
++            for (int i = 0; i < NPARAM; i++) {
+                 sent[i] = p.p[i];
++                glide.to(i, (float)p.p[i], true);      /* (a whole program: no gliding) */
++            }
+         }
+     }
+     for (int i = 0; i < NPARAM; i++) {
+@@ -495,10 +498,12 @@ void TreegoneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Mid
+         if (v != sent[i]) {
+             if (i == P_SEQ_ON)
+                 engine.seqPlay(v != 0);
+-            engine.setParam(i, v);
++            if (!glide.to(i, (float)v))
++                engine.setParam(i, (float)v);
+             sent[i] = (int16_t)v;
+         }
+     }
++    glide.settle([&](int i, float v) { engine.setParam(i, v); });
+     int voices = apvts.getRawParameterValue("voices")->load() > 0.5f ? 12 : 6;
+     if (voices != sentVoices) {
+         engine.setVoices(voices);
+@@ -545,16 +550,20 @@ void TreegoneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Mid
+ 
+ 
+     int done = 0;
++    auto render = [&](int from, int len) {
++        glide.render(len, [&](int i, float v) { engine.setParam(i, v); },
++                     [&](int at, int k) { engine.render(L + from + at, R + from + at, k); });
++    };
+     for (const auto meta : midi) {
+         int at = juce::jlimit(0, n, meta.samplePosition);
+         if (at > done) {
+-            engine.render(L + done, R + done, at - done);
++            render(done, at - done);
+             done = at;
+         }
+         handleMidi(meta.getMessage());
+     }
+     if (n > done)
+-        engine.render(L + done, R + done, n - done);
++        render(done, n - done);
+ 
+     for (int v = 0; v < MAXV; v++)
+         voiceLevel[v].store(engine.voiceLevel(v), std::memory_order_relaxed);
+diff --git a/src/PluginProcessor.h b/src/PluginProcessor.h
+index a28b887..e50aeb8 100644
+--- a/src/PluginProcessor.h
++++ b/src/PluginProcessor.h
+@@ -9,6 +9,7 @@
+ #include <memory>
+ #include <juce_audio_utils/juce_audio_utils.h>
+ #include <atomic>
++#include "../common/SwtdGlide.h"
+ #include "Engine.h"
+ #include "SwtdMidiLearn.h"
+ #include "Presets.h"
+@@ -121,6 +122,7 @@ private:
+     tg::Engine engine;
+     juce::RangedAudioParameter *params[tg::NPARAM] = {};
+     int16_t sent[tg::NPARAM] = {};
++    swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
+     int sentVoices = -1;
+     int program = 0;
+     float lastGain = -1.0f;

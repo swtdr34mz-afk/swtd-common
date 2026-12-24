@@ -1,0 +1,225 @@
+diff --git a/dsp/Engine.cpp b/dsp/Engine.cpp
+index d40cdd1..ec90e22 100644
+--- a/dsp/Engine.cpp
++++ b/dsp/Engine.cpp
+@@ -12,8 +12,8 @@ namespace dk
+ namespace
+ {
+ constexpr int OS = 2, BLOCK = 16;
+-inline float knob(const Program &p, int i) { return (float)p.p[i] * 0.001f; }          /* 0..1 */
+-inline float bip(const Program &p, int i) { return (float)p.p[i] * 0.002f; }           /* -1..1 */
++inline float knob(const Live &p, int i) { return (float)p.p[i] * 0.001f; }          /* 0..1 */
++inline float bip(const Live &p, int i) { return (float)p.p[i] * 0.002f; }           /* -1..1 */
+ inline float curve(float a) { return a * std::fabs(a); }                                /* fine near the middle */
+ inline float fastHz(float semi) { return 440.0f * fexp2((semi - 69.0f) * (1.0f / 12.0f)); }
+ 
+@@ -207,7 +207,7 @@ struct Engine::Impl {
+ 
+ Engine::Engine()
+ {
+-    programInit(prog);
++    { Program p; programInit(p); prog = p; };
+     d = new Impl();
+     for (int c = 0; c < NCH; c++) d->ch[c].rng = 0x9E3779B9u * (uint32_t)(c + 1);
+     setVcm(0.5f);
+@@ -237,10 +237,10 @@ void Engine::setProgram(const Program &p)
+     if (regroup) allOff();
+ }
+ 
+-void Engine::setParam(int p, int v)
++void Engine::setParam(int p, float v)
+ {
+     if (p < 0 || p >= NPARAM || prog.p[p] == v) return;
+-    prog.p[p] = (int16_t)v;
++    prog.set(p, v);
+     if (p == P_PLAYMODE || (p < P_CH_END && (p - P_CH1) % C_N == C_MIDI)) allOff();
+     if (p == P_SELECT)
+         for (int c = 0; c < NCH; c++)
+@@ -263,11 +263,11 @@ static int firstCh(int mask)
+         if (mask & (1 << c)) return c;
+     return 0;
+ }
+-static int midiOf(const Program &p, int c) { return p.p[chP(c, C_MIDI)]; }
+-static bool duo(const Program &p) { return p.p[P_PLAYMODE] == PM_D1 || p.p[P_PLAYMODE] == PM_D2; }
++static int midiOf(const Live &p, int c) { return p.p[chP(c, C_MIDI)]; }
++static bool duo(const Live &p) { return p.p[P_PLAYMODE] == PM_D1 || p.p[P_PLAYMODE] == PM_D2; }
+ 
+ /* the units a MIDI channel plays: what one note sounds on (one channel, a pair, all of them) */
+-static Units unitsOf(const Program &p, int m, bool &rotate, bool &poly, bool &mono)
++static Units unitsOf(const Live &p, int m, bool &rotate, bool &poly, bool &mono)
+ {
+     Units u;
+     rotate = poly = mono = false;
+@@ -298,7 +298,7 @@ static Units unitsOf(const Program &p, int m, bool &rotate, bool &poly, bool &mo
+     return u;
+ }
+ 
+-static void play(Engine::Impl &D, const Program &P, int c, int note, float vel, int noteCh)
++static void play(Engine::Impl &D, const Live &P, int c, int note, float vel, int noteCh)
+ {
+     Chan &h = D.ch[c];
+     const bool was = h.gate;
+@@ -316,7 +316,7 @@ static void release(Engine::Impl &D, int c)
+     h.gate = false;
+     if (h.stage) h.stage = 3;
+ }
+-static void playUnit(Engine::Impl &D, const Program &P, int mask, int note, float vel, int noteCh)
++static void playUnit(Engine::Impl &D, const Live &P, int mask, int note, float vel, int noteCh)
+ {
+     for (int c = 0; c < NCH; c++)
+         if (mask & (1 << c)) play(D, P, c, note, vel, noteCh);
+@@ -327,7 +327,7 @@ static void releaseUnit(Engine::Impl &D, int mask)
+         if (mask & (1 << c)) release(D, c);
+ }
+ 
+-static void routeOn(Engine::Impl &D, const Program &P, int m, int note, float vel, int noteCh)
++static void routeOn(Engine::Impl &D, const Live &P, int m, int note, float vel, int noteCh)
+ {
+     bool rotate, poly, mono;
+     Units u = unitsOf(P, m, rotate, poly, mono);
+@@ -371,7 +371,7 @@ static void routeOn(Engine::Impl &D, const Program &P, int m, int note, float ve
+     playUnit(D, P, u.mask[k], note, vel, noteCh);
+ }
+ 
+-static void routeOff(Engine::Impl &D, const Program &P, int m, int note, bool force)
++static void routeOff(Engine::Impl &D, const Live &P, int m, int note, bool force)
+ {
+     bool rotate, poly, mono;
+     Units u = unitsOf(P, m, rotate, poly, mono);
+@@ -415,7 +415,7 @@ static void routeOff(Engine::Impl &D, const Program &P, int m, int note, bool fo
+     }
+ }
+ 
+-static int groupKey(const Program &P, int midiCh, bool mpe)
++static int groupKey(const Live &P, int midiCh, bool mpe)
+ {
+     if (mpe) return midiOf(P, 0);              /* (MPE: the lower zone; every note to channel 1's group) */
+     return midiCh;
+@@ -515,7 +515,7 @@ void Engine::trig(int c, bool down)
+ void Engine::render(const float *inL, const float *inR, float *L, float *R, int n, float *const *chOut)
+ {
+     Impl &D = *d;
+-    const Program &P = prog;
++    const Live &P = prog;
+     const float srOS = D.srOS;
+     const bool ref440 = P.p[P_TRIGSW] == TS_440;
+     const double bpm = P.p[P_INTCLOCK] ? (double)P.p[P_TEMPO] : D.hostBpm;
+diff --git a/dsp/Engine.h b/dsp/Engine.h
+index c9da3a1..6d195ce 100644
+--- a/dsp/Engine.h
++++ b/dsp/Engine.h
+@@ -28,6 +28,23 @@
+ 
+ namespace dk
+ {
++/* the program as it sounds: a knob on its way (swtd::Glide) is between two steps. (Program's own p: whole numbers) */
++struct Live : Program {
++    float p[NPARAM];
++    Live &operator=(const Program &o)
++    {
++        static_cast<Program &>(*this) = o;
++        for (int i = 0; i < NPARAM; i++)
++            p[i] = o.p[i];
++        return *this;
++    }
++    void set(int i, float v)
++    {
++        p[i] = v;
++        Program::p[i] = (int16_t)(v < 0.0f ? v - 0.5f : v + 0.5f);
++    }
++};
++
+ class Engine
+ {
+ public:
+@@ -36,7 +53,7 @@ public:
+     void prepare(double sampleRate);
+     void setProgram(const Program &p);
+     const Program &program() const { return prog; }
+-    void setParam(int p, int v);
++    void setParam(int p, float v);
+     void setVcm(float amount);
+     void setFinish(bool on) { finishOn = on; }
+     void setMpe(bool on) { mpe = on; }
+@@ -67,7 +84,7 @@ public:
+     struct Impl;
+ 
+ private:
+-    Program prog;
++    Live prog;
+     float sr = 44100.0f;
+     bool finishOn = true, mpe = false;
+     float envShow[NCH] = {}, lfoShow[NCH] = {}, meterLvl = 0.0f;
+diff --git a/src/PluginProcessor.cpp b/src/PluginProcessor.cpp
+index 3f98a63..31055e4 100644
+--- a/src/PluginProcessor.cpp
++++ b/src/PluginProcessor.cpp
+@@ -273,6 +273,7 @@ bool DoppelkopfProcessor::isBusesLayoutSupported(const BusesLayout &layouts) con
+ 
+ void DoppelkopfProcessor::prepareToPlay(double sampleRate, int)
+ {
++    glide.prepare(sampleRate, params);
+     uiMidi.reset(sampleRate);
+     engine.prepare(sampleRate);
+     Program cur = currentProgram();
+@@ -381,17 +382,21 @@ void DoppelkopfProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
+             pendingSet.store(true);                              /* busy: the next block */
+         else {
+             engine.setProgram(p);
+-            for (int i = 0; i < NPARAM; i++)
++            for (int i = 0; i < NPARAM; i++) {
+                 sent[i] = p.p[i];
++                glide.to(i, (float)p.p[i], true);      /* (a whole program: no gliding) */
++            }
+         }
+     }
+     for (int i = 0; i < NPARAM; i++) {
+         int v = (int)std::lround(params[i]->convertFrom0to1(params[i]->getValue()));
+         if (v != sent[i]) {
+-            engine.setParam(i, v);
++            if (!glide.to(i, (float)v))
++                engine.setParam(i, (float)v);
+             sent[i] = (int16_t)v;
+         }
+     }
++    glide.settle([&](int i, float v) { engine.setParam(i, v); });
+     engine.setVcm(apvts.getRawParameterValue("vcm")->load() / 100.0f);
+     engine.setFinish(apvts.getRawParameterValue("finish")->load() > 0.5f);
+     {
+@@ -420,11 +425,15 @@ void DoppelkopfProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
+     engine.host(playing, ppq, bpm);
+     uiMidi.removeNextBlockOfMessages(midi, n);
+     int done = 0;
+-    auto renderTo = [&](int a, int b) {
++    auto renderPart = [&](int a, int b) {
+         float *co[NCH] = {};
+         for (int c = 0; c < NCH; c++) co[c] = chOut[c] ? chOut[c] + a : nullptr;
+         engine.render(iL + a, iR + a, L + a, R + a, b - a, anyOut ? co : nullptr);
+     };
++    auto renderTo = [&](int from, int to) {
++        glide.render(to - from, [&](int i, float v) { engine.setParam(i, v); },
++                     [&](int at, int k) { renderPart(from + at, from + at + k); });
++    };
+     for (const auto meta : midi) {
+         int at = juce::jlimit(0, n, meta.samplePosition);
+         if (at > done) {
+diff --git a/src/PluginProcessor.h b/src/PluginProcessor.h
+index 95da6b1..503660d 100644
+--- a/src/PluginProcessor.h
++++ b/src/PluginProcessor.h
+@@ -10,6 +10,7 @@
+ #include <memory>
+ #include <juce_audio_utils/juce_audio_utils.h>
+ #include <atomic>
++#include "../common/SwtdGlide.h"
+ #include "Engine.h"
+ #include "SwtdMidiLearn.h"
+ #include "Presets.h"
+@@ -102,6 +103,7 @@ private:
+     dk::Engine engine;
+     juce::RangedAudioParameter *params[dk::NPARAM] = {};
+     int16_t sent[dk::NPARAM] = {};
++    swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
+     int program = 0;
+     std::vector<float> inBuf, chBuf;
+ 
