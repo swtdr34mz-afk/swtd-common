@@ -15,6 +15,12 @@ if(SWTD_STANDARD)
     target_include_directories(StandardTest PRIVATE $<TARGET_PROPERTY:${_swtd_plugin},INCLUDE_DIRECTORIES>)
     target_compile_definitions(StandardTest PRIVATE $<TARGET_PROPERTY:${_swtd_plugin},COMPILE_DEFINITIONS>)
     target_link_libraries(StandardTest PRIVATE ${_swtd_plugin})
+    # TuningTest (tuning_test.cpp beside this file): only for a plugin that follows MTS-ESP masters (SwtdTuning.h)
+    add_executable(TuningTest EXCLUDE_FROM_ALL ${CMAKE_CURRENT_LIST_DIR}/tuning_test.cpp)
+    target_compile_features(TuningTest PRIVATE cxx_std_17)
+    target_include_directories(TuningTest PRIVATE $<TARGET_PROPERTY:${_swtd_plugin},INCLUDE_DIRECTORIES>)
+    target_compile_definitions(TuningTest PRIVATE $<TARGET_PROPERTY:${_swtd_plugin},COMPILE_DEFINITIONS>)
+    target_link_libraries(TuningTest PRIVATE ${_swtd_plugin} juce::juce_dsp)
 endif()
 
 # Do the knobs glide (knob_test.cpp beside this file)? -DSWTD_KNOBS=ON builds KnobTest, linked with the plugin.
