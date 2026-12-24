@@ -1,16 +1,19 @@
 diff --git a/src/PluginProcessor.cpp b/src/PluginProcessor.cpp
-index cbfb47f..d83d666 100644
+index cbfb47f..33e67de 100644
 --- a/src/PluginProcessor.cpp
 +++ b/src/PluginProcessor.cpp
-@@ -361,6 +361,7 @@ bool HydrateProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
+@@ -361,6 +361,10 @@ bool HydrateProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
  
  void HydrateProcessor::prepareToPlay(double sampleRate, int)
  {
-+    glide.prepare(sampleRate, params);
++    glide.prepare(sampleRate, prm);
++    for (int i = 0; i < NPARAM; i++)
++        if (params()[(size_t)i].kind == K_WAVE)
++            glide.stay(i);                      /* (a wave of the list, not the ones between) */
      uiMidi.reset(sampleRate);
      engine.prepare(sampleRate);
      Patch cur = currentPatch();
-@@ -455,8 +456,10 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
+@@ -455,8 +459,10 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
              pendingSet.store(true);                              /* busy: the next block */
          else {
              engine.setPatch(p);
@@ -22,7 +25,7 @@ index cbfb47f..d83d666 100644
          }
      }
      if (stepsDirty.load()) {
-@@ -471,10 +474,12 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
+@@ -471,10 +477,12 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
      for (int i = 0; i < NPARAM; i++) {
          float v = value(i);
          if (v != sent[i]) {
@@ -36,7 +39,7 @@ index cbfb47f..d83d666 100644
      int voices = apvts.getRawParameterValue("voices")->load() > 0.5f ? 16 : 8;
      if (voices != sentVoices) {
          engine.setVoices(voices);
-@@ -512,16 +517,20 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
+@@ -512,16 +520,20 @@ void HydrateProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
      keyboardState.processNextMidiBuffer(midi, 0, n, true);
  
      int done = 0;

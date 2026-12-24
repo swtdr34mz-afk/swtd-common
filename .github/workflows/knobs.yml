@@ -11,8 +11,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        repo: ["PEEK", "OBERBUERGERMEISTER", "BRUTKASTEN", "HOLYMOLY", "PONYHOF", "DOPPELKOPF", "FAKE5", "GELENKBUSFAHRER", "HARTERMIST", "STABLO9000", "TREEGONE", "JD-NEIN", "HYDRATE", "DR34MLESS", "Matratze", "OASE", "SCHULTZ", "ULIS-DMNA", "SUPERLOVA", "PROBLEM-12", "GALA_SH-1T"]
-        state: [old, new]
+        repo: ["HYDRATE", "TREEGONE", "BA-55-VST", "PROBLEM-12", "HOLYMOLY", "PEEK"]
+        state: [new]
+        include:
+          - { repo: BA-55-VST, state: old }
+          - { repo: REEVES, state: main }
+          - { repo: Konsequent-37, state: main }
     steps:
       - uses: actions/checkout@v4
         with: { path: common }

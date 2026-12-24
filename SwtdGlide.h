@@ -28,9 +28,20 @@ public:
         if (p == nullptr || p->isBoolean() || p->isDiscrete()) return false;
         if (auto *r = dynamic_cast<const juce::RangedAudioParameter *>(p)) {
             const auto &g = r->getNormalisableRange();
-            return g.interval <= 0 || (g.end - g.start) / g.interval >= 99.0f;
+            if (g.interval > 0 && (g.end - g.start) / g.interval < 99.0f) return false;
+            return !(g.interval >= 1.0f && isList(*p));
         }
         return p->getNumSteps() >= 100;
+    }
+    /* a long list is no knob: what lies between two of its entries is a third one (a mod destination, a note, a preset) */
+    static bool isList(const juce::AudioProcessorParameter &p)
+    {
+        const auto name = p.getName(100);
+        for (auto *w : { "Dest", "Source", "Preset", "Note", "Xpose", "Transpose", "Seed", "Split", "Scale", "Table", "Tuning" })
+            if (name.containsIgnoreCase(w)) return true;
+        for (float x : { 0.2f, 0.45f, 0.8f })
+            if (p.getText(x, 32).containsAnyOf("0123456789")) return false;
+        return true;
     }
     template <typename Params> void prepare(double sampleRate, const Params &params)
     {
