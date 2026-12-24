@@ -19,6 +19,7 @@ struct Machine
     std::function<uint32_t(juce::AudioProcessor&, int)> fired;
     int voices = 1;
     juce::String leads = "2";
+    int own = 0;                 /* the first voice's own steps: where the grid shows them several times, a change shows on all */
     double tolerance = 0.06;     /* how far the loudness may be apart (machines with a random side need more) */
 };
 struct Head : juce::AudioPlayHead
@@ -92,12 +93,14 @@ inline int run (const Machine& mc)
         if (free >= 0)
         {
             r.steps[(size_t) free] = 100;
+            auto want = r.steps;
+            if (mc.own > 0) for (int i = free % mc.own; i < pat->length; i += mc.own) want[(size_t) i] = 100;
             juce::MidiBuffer mb; mb.addEvent (swtd::link::hostRow (0, r), 0); mb.addEvent (swtd::link::hostCopy (0, 5), 1);
             m[0]->processBlock (buf, mb);
             bool in = false, others = true, copied = false;
             for (auto& p : swtd::link::readPatterns (stateOf (*m[0])))
             {
-                if (p.n == 0) for (auto& w : p.rows) { if (w.note == r.note) { in = (int) w.steps.size() == (int) r.steps.size() && w.steps[(size_t) free] > 0; for (size_t i = 0; i < r.steps.size() && i < w.steps.size(); ++i) others = others && (w.steps[i] > 0) == (r.steps[i] > 0); } }
+                if (p.n == 0) for (auto& w : p.rows) { if (w.note == r.note) { in = (int) w.steps.size() == (int) r.steps.size() && w.steps[(size_t) free] > 0; for (size_t i = 0; i < r.steps.size() && i < w.steps.size(); ++i) others = others && (w.steps[i] > 0) == (want[i] > 0); } }
                 if (p.n == 5) for (auto& w : p.rows) if (w.note == r.note) copied = w.steps[(size_t) free] > 0;
             }
             say ("a step from the host arrives and comes back", in && others);
