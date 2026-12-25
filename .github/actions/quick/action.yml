@@ -16,7 +16,10 @@ runs:
       run: |
         case "$RUNNER_OS" in
           Linux)   for i in 1 2 3; do sudo timeout -k 10 120 apt-get install -y -qq ccache ninja-build && break; sudo timeout -k 10 120 apt-get update -qq || true; done ;;
-          macOS)   HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ccache || true ;;
+          # (Homebrew has no ready ccache for the Intel Mac any more: it compiles LLVM for it, longer than a build may take.
+          # Should that happen to the Apple Silicon one some day: after 5 minutes it goes on without)
+          macOS)   if [ "$(uname -m)" = arm64 ]; then HOMEBREW_NO_AUTO_UPDATE=1 perl "$GITHUB_ACTION_PATH/limit.pl" 300 brew install -q ccache || true
+                   else echo "no ccache on the Intel Mac: this build compiles everything, only without link-time optimisation"; fi ;;
           Windows) choco install ccache -y --no-progress -r || true ;;
         esac
         # (a download that fails must not cost the build: then it is only slower)
