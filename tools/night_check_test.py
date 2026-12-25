@@ -14,6 +14,8 @@ assert n.verdict(ok) == [] and n.verdict(bad) == ["first window 1344 x 836 on 19
 assert n.verdict("")[0].startswith("gave no result")                       # a crash is not "all well"
 assert n.verdict("BUILD FAILED\nCMake Error\n")[0].startswith("does not build")
 assert n.verdict(bad, ("first window",)) == [] and n.verdict(bad, ("silence",))   # what is meant to be so
+drawn = "      knobs found: 0 ()\nFAIL  knobs answer to the mouse\nstandard: FAILED\n"
+assert n.verdict(drawn) == [] and n.verdict(drawn.replace("0 ()", "10 (Knob 10)")) == ["knobs answer to the mouse"]
 now, new = n.merge({}, {"A": ok, "B": bad})
 assert list(now) == ["B"] == list(new)
 again = n.parse(n.HEAD + "\n" + n.show(now))
