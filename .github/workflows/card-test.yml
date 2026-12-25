@@ -1,0 +1,16 @@
+name: card test
+
+# The check of the plugins' cards (tools/card.cmake) on itself: the template is good, every kind of mistake is noticed.
+on:
+  pull_request:
+    paths: ['card/**', 'tools/card*', '.github/workflows/card-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/card_test.sh

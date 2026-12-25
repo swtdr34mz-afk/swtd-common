@@ -1,0 +1,14 @@
+{
+  "swtdCard": 1,
+  "plugin": "MY PLUGIN",
+  "shelf": "INSTR",
+  "kind": "wind",
+  "tile": { "code": "MYP", "name": "MY PLUGIN", "body": "#1d2420", "accent": "#8ee6b0" },
+  "pitch": "mpe",
+  "beat": false,
+  "tip": {
+    "roles": ["lead"],
+    "genres": ["weird"],
+    "text": "One line that says when to take it, the way a friend in the studio would."
+  }
+}
