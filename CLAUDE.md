@@ -14,4 +14,6 @@
 - PR guard (16.12.2026): `.github/workflows/pr-guard.yml` + `tools/pr_guard.py` look at every repo's open PRs every
   3 hours: CHANGES.md/VERSION conflicts fixed (main merged in, both notes kept), green ones open > 2 h merged, the rest
   listed in the issue "PR guard" here. Read that issue at the morning check instead of polling PRs.
+- `.github/actions/*` is used by every plugin's build.yml at `@stable`: try a change on DICHT with `@<branch>` first, then move `stable`.
+- HANDOFF.md: written anew, at most 40 lines. What is done goes to HANDOFF-history.md.
 - Save tokens: short outputs, nothing checked twice.
