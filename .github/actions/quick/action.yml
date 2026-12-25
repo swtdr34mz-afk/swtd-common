@@ -16,8 +16,14 @@ runs:
       run: |
         case "$RUNNER_OS" in
           Linux)   for i in 1 2 3; do sudo timeout -k 10 120 apt-get install -y -qq ccache ninja-build && break; sudo timeout -k 10 120 apt-get update -qq || true; done ;;
-          macOS)   HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ccache || true ;;
-          Windows) choco install ccache -y --no-progress -r || true ;;
+          macOS)   # ccache's own finished program, for both kinds of Mac. Never 'brew install': for the Intel Macs there is no
+                   # ready-made one any more, it compiled ccache and 22 others itself until the job's 90 minutes were over
+                   # (25 Dec 2026: H4ND, JEIN, STR34M1X, T000R)
+                   v=4.12.2; d=$RUNNER_TEMP/ccache-$v
+                   curl -fsSL --retry 3 --max-time 60 -o "$d.tgz" "https://github.com/ccache/ccache/releases/download/v$v/ccache-$v-darwin.tar.gz" &&
+                     echo "d3afaf5ed3f81b922b4a8966ae4784ec733dbd104b863aba8fea4ec89e1741f5  $d.tgz" | shasum -a 256 -c - &&
+                     mkdir -p "$d" && tar -xzf "$d.tgz" -C "$d" --strip-components 1 && export PATH="$d:$PATH" && echo "$d" >> "$GITHUB_PATH" || true ;;
+          Windows) timeout -k 10 180 choco install ccache -y --no-progress -r || true ;;
         esac
         # (a download that fails must not cost the build: then it is only slower)
         here=$(cd "$GITHUB_ACTION_PATH" && { pwd -W 2>/dev/null || pwd; })

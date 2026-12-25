@@ -1,0 +1,31 @@
+name: quick test
+
+# The quick build's own test, on every kind of runner the plugins use: ccache has to be there within minutes and has to be
+# used. (25 Dec 2026: on the Intel Macs it was not, every plugin that builds its Mac there before merging stood 90 minutes.)
+on:
+  pull_request:
+    paths: ['.github/actions/**', '.github/workflows/quick-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  quick:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, windows-latest, windows-2022, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/quick
+      - name: the same thing compiled twice, the second time from the cache
+        shell: bash
+        run: |
+          mkdir t
+          printf 'cmake_minimum_required(VERSION 3.22)\nproject(t CXX)\nadd_executable(t t.cpp)\n' > t/CMakeLists.txt
+          printf '#include <vector>\nint main() { std::vector<int> v(3); return (int) v.size() - 3; }\n' > t/t.cpp
+          for i in 1 2; do rm -rf b; cmake -S t -B b -DCMAKE_BUILD_TYPE=Release $QUICK > cmake.log || { cat cmake.log; exit 1; }; cmake --build b --config Release; done
+          ccache --version | head -1
+          ccache --print-stats | tr -d '\r' | awk '/^(direct|preprocessed)_cache_hit/ { n += $2 } END { print n + 0, "from the cache"; exit n < 1 }'
