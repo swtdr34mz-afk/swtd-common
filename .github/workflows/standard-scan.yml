@@ -43,11 +43,11 @@ jobs:
         shell: bash
         run: |
           out=$PWD/result.txt; cd p
-          mkdir -p .std && cp ../c/tools/standard_test.cpp ../c/tools/standard.cmake .std/
+          mkdir -p .std && cp ../c/tools/*_test.cpp ../c/tools/standard.cmake .std/   # (every test standard.cmake names)
           for g in common/SwtdGesture.h; do [ -f $g ] && cp ../c/SwtdGesture.h $g; done
           grep -q 'standard.cmake' CMakeLists.txt || printf '\ninclude(.std/standard.cmake)\n' >> CMakeLists.txt
           { cmake -S . -B b -G Ninja -DCMAKE_BUILD_TYPE=Release -DSWTD_STANDARD=ON && ninja -C b StandardTest; } > build.log 2>&1 ||
-            { { echo "BUILD FAILED"; grep -m4 -A3 -i 'error' build.log; } | tee "$out"; exit 0; }
+            { { echo "BUILD FAILED"; grep -m4 -A3 -i 'error' build.log; } | tee "$out"; exit 1; }   # (red: nothing was checked. It was green until 25 Dec 2026, and nobody saw that 25 of 26 had not been built)
           s=$(find b -name StandardTest -type f -perm -u+x | head -1)
           (HOME=$(mktemp -d) timeout 900 xvfb-run -a -s "-screen 0 1920x1080x24" "$s"; echo "exit $?") 2>&1 | tee "$out"
       - uses: actions/upload-artifact@v4
