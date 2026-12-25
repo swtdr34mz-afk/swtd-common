@@ -16,8 +16,7 @@ PER_NIGHT = int(os.environ.get("PER_NIGHT", "14"))
 TITLE = "Night check"
 # meant to be so, never on the list: plugin -> the beginnings of the lines
 MEANT = {
-    "SZPIEG": ("nothing played: silence", "knobs answer"),   # a cheap keyboard that hums, all of it buttons
-    "T0X1C": ("knobs answer",),                              # a sequencer: a grid, hardly a knob
+    "SZPIEG": ("nothing played: silence",),   # a cheap keyboard that hums
 }
 HEAD = "What the nightly check of the plugin standard (`tools/standard_test.cpp`) found. Written by `tools/night_check.py`.\n"
 
@@ -68,6 +67,10 @@ def verdict(text, meant=()):
     bad = [re.sub(r"^FAIL\s+", "", l)[:200] for l in text.splitlines() if l.startswith("FAIL")]
     if not bad and "standard: passed" not in text:
         return ["gave no result (crashed or took too long)"]
+    if re.search(r"knobs found: 0\b", text):
+        # (a panel that draws everything itself, or has only buttons: the test sees no knobs there, that is no finding.
+        # Such a plugin needs its own test, like DICHT and HERZRASEN in tools/snapshot.cpp)
+        meant = (*meant, "knobs answer")
     return [b for b in bad if not b.startswith(tuple(meant))]
 
 
