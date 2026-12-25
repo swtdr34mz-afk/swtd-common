@@ -1,0 +1,30 @@
+# Puts the quick build (.github/actions/quick) into the plugins' build.yml, by hand: a pull request each, at most 'max' open
+# at once, merged when green, no release, no post (tools/quick_rollout.py). It stops opening new ones when 3 are red.
+# For new plugins later: run it again, the ones that have it are left alone.
+name: quick rollout
+on:
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: 'only these, e.g. REEVES KLEBSTOFF (empty: all)'
+        default: ''
+      max:
+        description: pull requests open at once
+        default: '8'
+permissions:
+  contents: read
+concurrency:
+  group: quick-rollout
+  cancel-in-progress: false
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/quick_rollout_test.py
+      - env:
+          GH_TOKEN: ${{ secrets.PR_GUARD_TOKEN }}
+          REPOS: ${{ inputs.repos }}
+          MAX: ${{ inputs.max }}
+        run: python3 tools/quick_rollout.py run
