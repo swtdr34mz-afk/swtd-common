@@ -11,6 +11,8 @@ Older rounds, with their lessons: `HANDOFF-history.md`. Read it only when you to
 - `.github/actions/quick`, `quick-keep`, `apt` at `@stable`, used by the plugins' build.yml: README, "Quick builds".
 
 ## State
+- The plugin's card (25.12.): `card/README.md`, `tools/card.cmake` (through `standard.cmake`), test `tools/card_test.sh`. D4WN reads it from 10.5 on. A plugin's pull request without
+  a card goes red as soon as its `common/` has this; branches `common/...`, releases and the night check only warn. No round: each plugin with its next normal update.
 - Quick builds: put into the plugins on 25.12. by the workflow `quick rollout` (branch `common/quick-build`, no release, no post).
   Which ones lack it: run it again, it leaves the others alone and names the rest.
 - D4WN, R3PL1C4, M1CR0 and CL0N3 have a build.yml of another form: done by hand on 25.12. D4WN keeps its own cache step (700 MB, 7 days)
