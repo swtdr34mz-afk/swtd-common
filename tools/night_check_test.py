@@ -13,6 +13,7 @@ ok, bad = "ok    x\nstandard: passed\nexit 0\n", "ok x\nFAIL  first window 1344 
 assert n.verdict(ok) == [] and n.verdict(bad) == ["first window 1344 x 836 on 1920 x 1080"]
 assert n.verdict("")[0].startswith("gave no result")                       # a crash is not "all well"
 assert n.verdict("BUILD FAILED\nCMake Error\n")[0].startswith("does not build")
+assert n.verdict(bad, ("first window",)) == [] and n.verdict(bad, ("silence",))   # what is meant to be so
 now, new = n.merge({}, {"A": ok, "B": bad})
 assert list(now) == ["B"] == list(new)
 again = n.parse(n.HEAD + "\n" + n.show(now))
