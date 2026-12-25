@@ -47,10 +47,10 @@ runs:
         GH_TOKEN: ${{ github.token }}
       run: |
         # (only from this repository's own branches, never from a fork's pull request)
-        id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=quick-$RUNNER_OS-$GITHUB_JOB&per_page=30" --jq \
-          '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | .id // empty') || id=""
+        name=quick-$RUNNER_OS-$GITHUB_JOB
+        run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=30" --jq \
+          '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | .workflow_run.id // empty') || run=""
         mkdir -p .ccache
-        if [ -n "$id" ] && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > quick.zip; then
-          unzip -q -o quick.zip -d .ccache && echo "taken over: $(du -sh .ccache | cut -f1)"
-        else echo "nothing kept yet: this build compiles everything once"; fi
-        rm -f quick.zip
+        if [ -z "$run" ]; then echo "nothing kept yet: this build compiles everything once"
+        elif gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$name" -D .ccache; then echo "taken over from run $run: $(find .ccache -type f | wc -l) files"
+        else echo "::warning::what run $run compiled could not be taken over: this build compiles everything again"; fi
