@@ -6,7 +6,7 @@ name: standard scan
 # By hand: the plugins you name, results in the job logs and artifacts only.
 on:
   schedule:
-    - cron: '23 2 * * *'
+    - cron: '23 21 * * *'   # (GitHub starts a daily schedule up to six hours late: early enough for the morning message)
   workflow_dispatch:
     inputs:
       repos:

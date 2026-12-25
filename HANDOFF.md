@@ -7,7 +7,7 @@ Older rounds, with their lessons: `HANDOFF-history.md`. Read it only when you to
 - `standard scan` (nightly, "Night check"): the standard's test on the next 14 plugins, everyone about once a week. Findings: issue
   "Night check". What is meant to be so: `MEANT` in `tools/night_check.py`. A plugin that does not build is red (until 25.12. it was
   green and nobody saw that nothing had been checked).
-- `pr guard` (every 3 hours): stuck pull requests, issue "PR guard". The owner gets both issues in the morning message.
+- `pr guard` (every hour on paper, GitHub leaves out more than half; the morning message starts it itself): stuck pull requests, issue "PR guard". The owner gets both issues in the morning message.
 - `.github/actions/quick`, `quick-keep`, `apt` at `@stable`, used by the plugins' build.yml: README, "Quick builds".
 
 ## State
@@ -32,3 +32,6 @@ Older rounds, with their lessons: `HANDOFF-history.md`. Read it only when you to
 - The scan needs every `tools/*_test.cpp` that `standard.cmake` names.
 - Windows runners have no `unzip` once the compiler's environment is set: fetch artifacts with `gh run download`.
 - Link-time optimisation is most of a build's time, not compiling. A compile cache alone saved a quarter.
+- Never `brew install` in an action: for the Intel Macs Homebrew has no ready-made programs any more and compiles them, 90 minutes long
+  (25.12.: four plugins stood). A change to `.github/actions/quick`: the workflow `quick test` tries it on every runner.
+- GitHub starts daily schedules up to six hours late.
