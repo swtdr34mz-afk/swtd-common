@@ -15,6 +15,10 @@ on:
       ref:
         description: 'the branch to measure (empty: the main one)'
         default: ''
+      report:
+        description: 'write what it finds into the issue "Night check" too'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -77,7 +81,7 @@ jobs:
 
   report:
     needs: scan
-    if: always() && github.event_name == 'schedule' && needs.scan.result != 'skipped'
+    if: always() && (github.event_name == 'schedule' || inputs.report) && needs.scan.result != 'skipped'
     runs-on: ubuntu-latest
     permissions:
       contents: read
