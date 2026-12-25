@@ -5,8 +5,8 @@ One small pull request per plugin (branch common/stable-<commit>); its build che
 it. Without NOTE nothing is released: the step travels with the plugin's next update. With NOTE the line goes under
 '## Unreleased' in CHANGES.md, so every plugin gets a release (for a fix users need now).
 
-Left alone: a plugin that is up to date, one whose common/ is not an ancestor of stable (a branch under test), one with a
-pull request touched in the last 24 hours (somebody works there), an archived one.
+Left alone: a plugin that is up to date or lacks only workflows, notes and scripts, one whose common/ is not an ancestor of
+stable (a branch under test), one with a pull request touched in the last 24 hours (somebody works there), an archived one.
 Brake: no new pull requests while RED or more of the earlier ones are red - then stable itself is broken.
 
   common_bump.py [--dry]     env: REPOS="DICHT F1VE" (only these), MAX=10 (per run), NOTE="- Fix: ..."
@@ -50,6 +50,11 @@ def age_h(ts):
     return (datetime.now(timezone.utc) - datetime.fromisoformat(ts.replace("Z", "+00:00"))).total_seconds() / 3600
 
 
+def matters(name):
+    """a file a plugin takes out of common/; not the workflows and actions (they are used at @stable), notes and scripts"""
+    return not name.startswith(".github/") and not name.endswith((".md", ".py", ".sh"))
+
+
 def with_note(text, note):
     """the note as the first line under '## Unreleased'; None when the heading is missing"""
     m = re.search(r"^## Unreleased[^\n]*\n", text, re.M)
@@ -79,8 +84,12 @@ def main():
             if any(age_h(p["updated_at"]) < 24 for p in prs):
                 print(f"skip {repo}: a pull request is in work")
                 continue
-            if gh(f"repos/{COMMON}/compare/{sub['sha']}...{stable}")["status"] != "ahead":
+            between = gh(f"repos/{COMMON}/compare/{sub['sha']}...{stable}")
+            if between["status"] != "ahead":
                 print(f"skip {repo}: common/ is on another branch ({sub['sha'][:7]})")
+                continue
+            if not any(matters(f["filename"]) for f in between.get("files") or [{"filename": "?"}]):
+                print(f"skip {repo}: nothing in between that a plugin builds")
                 continue
             todo.append(repo)
         except RuntimeError as e:

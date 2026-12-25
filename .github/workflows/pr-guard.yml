@@ -1,4 +1,4 @@
-# PR guard (tools/pr_guard.py): every 3 hours (and at 07:13 Berlin time, before the morning check) it looks at the open
+# PR guard (tools/pr_guard.py): several times a day (the morning message starts it too) it looks at the open
 # pull requests of every repository of the account. A conflict only in CHANGES.md / VERSION: main is merged into the
 # branch with both notes kept. Green and clean but still open after 2 hours: merged (not if it changes workflows or has
 # 'hold'). Everything else: listed in the issue "PR guard" of this repository.
@@ -7,7 +7,7 @@
 name: pr guard
 on:
   schedule:
-    - cron: '13 */3 * * *'
+    - cron: '13 * * * *'   # (every hour on paper: GitHub leaves out more than half of them)
   workflow_dispatch:
 
 permissions:
