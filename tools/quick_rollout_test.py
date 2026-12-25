@@ -60,6 +60,14 @@ assert q.change(SAMPLE.replace("permissions:\n  contents: write\n", "")) is None
 assert q.change(SAMPLE.replace("--config Release --parallel 4", "--config Release")) is None
 assert q.change(SAMPLE.replace("      - name: configure\n        shell: bash\n", "      - name: configure\n")) is None, "PowerShell would not know $QUICK"
 assert q.change(SAMPLE, "quick").count("@quick") == 6
+two = SAMPLE.replace("        run: cmake -B build -DCMAKE_BUILD_TYPE=Release\n", """        run: |
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            cmake -B build -DCMAKE_BUILD_TYPE=Release -DX=ON
+          else
+            cmake -B build -DCMAKE_BUILD_TYPE=Release
+          fi
+""")
+assert q.change(two).count("$QUICK") == 3 and q.change(two).count("actions/quick@stable") == 2
 try:
     import yaml
     step = yaml.safe_load(new)["jobs"]["standard"]["steps"][1]

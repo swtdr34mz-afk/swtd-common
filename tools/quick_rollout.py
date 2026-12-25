@@ -62,9 +62,13 @@ def change(text, ref="stable"):
     if not re.search(r"^  actions:", m[1], re.M):
         text = text[:m.end()] + "  actions: read       # (the quick build takes over what an earlier one compiled)\n" + text[m.end():]
     lines = text.split("\n")
-    conf = [i for i, l in enumerate(lines) if re.match(r"^ +run: cmake -B build -DCMAKE_BUILD_TYPE=Release(?: |$)", l) and "cmake --build" not in l]
     build = [i for i, l in enumerate(lines) if re.match(r"^ +run: cmake --build build --config Release --parallel 4$", l)]
-    if len(conf) != 1 or len(build) != 1 or not conf[0] < build[0]:
+    if len(build) != 1:
+        return None
+    # the step before it that configures: one line, or one for Linux and one for the others
+    conf = [i for i, l in enumerate(lines[:build[0]]) if re.match(r"^ +(?:run: )?cmake -B build -DCMAKE_BUILD_TYPE=Release(?: |$)", l) and "cmake --build" not in l]
+    conf = [i for i in conf if step_of(lines, i)[0] == step_of(lines, conf[-1])[0]]
+    if not conf:
         return None
     a, b, _ = step_of(lines, conf[0])
     if not any(re.match(r"^ +shell: bash$", l) for l in lines[a:b]):
@@ -72,7 +76,8 @@ def change(text, ref="stable"):
     # (nothing that starts another job between the two)
     if any(re.match(r"^  \S", l) for l in lines[conf[0]:build[0]]):
         return None
-    lines[conf[0]] = lines[conf[0]].replace("-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_BUILD_TYPE=Release $QUICK", 1)
+    for i in conf:
+        lines[i] = lines[i].replace("-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_BUILD_TYPE=Release $QUICK", 1)
     around(lines, conf[0], build[0], ref)
     # test jobs: configure and build in one line
     i = 0
