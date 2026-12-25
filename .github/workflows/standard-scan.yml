@@ -1,27 +1,46 @@
 name: standard scan
 
 # The plugin standard's test (tools/standard_test.cpp) run on many plugins at once, on Linux, each as it is on its main
-# branch with this repo's shared code. Only measures: nothing is changed, pushed or released. By hand.
+# branch with this repo's shared code. Only measures: nothing is changed, pushed or released.
+# Every night the next 14 plugins, round and round (tools/night_check.py): what they show goes into the issue "Night check".
+# By hand: the plugins you name, results in the job logs and artifacts only.
 on:
+  schedule:
+    - cron: '23 2 * * *'
   workflow_dispatch:
     inputs:
       repos:
-        description: 'JSON list of repos, e.g. ["REEVES", "OASE"]'
-        required: true
+        description: 'JSON list of repos, e.g. ["REEVES", "OASE"] (empty: the ones it would take tonight)'
+        default: ''
       ref:
         description: 'the branch to measure (empty: the main one)'
         default: ''
 permissions:
   contents: read
 jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      repos: ${{ steps.p.outputs.repos }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIVEN: ${{ inputs.repos }}
+        run: |
+          python3 tools/night_check_test.py
+          echo "repos=${GIVEN:-$(python3 tools/night_check.py pick)}" | tee -a "$GITHUB_OUTPUT"
+
   scan:
+    needs: pick
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       max-parallel: 12
       matrix:
-        repo: ${{ fromJSON(inputs.repos) }}
+        repo: ${{ fromJSON(needs.pick.outputs.repos) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,3 +74,19 @@ jobs:
         with:
           name: ${{ matrix.repo }}
           path: result.txt
+
+  report:
+    needs: scan
+    if: always() && github.event_name == 'schedule' && needs.scan.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/night_check.py report results
