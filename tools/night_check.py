@@ -75,7 +75,9 @@ def verdict(text, meant=()):
 
 
 def parse(body):
-    return {m[1]: m[2].strip("\n") for m in re.finditer(r"^### (\S+)\n(.*?)(?=^### |\Z)", (body or "").replace("\r", ""), re.M | re.S)}
+    # (only the list lines: a signature or a remark written under them by hand is no finding)
+    return {m[1]: "\n".join(l for l in m[2].splitlines() if l.startswith("- "))
+            for m in re.finditer(r"^### (\S+)\n(.*?)(?=^### |\Z)", (body or "").replace("\r", ""), re.M | re.S)}
 
 
 def merge(old, results):
