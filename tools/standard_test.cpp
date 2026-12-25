@@ -7,11 +7,14 @@
  *     whose shadow margin lay above it): each part's hitTest is its visible outline, not its box with the shadow
  *   - every knob, found by trying (each spot of every component is dragged once): a drag is one host gesture from the
  *     press to the release; a right click moves nothing and asks the host for that knob's menu (MIDI learn)
+ *   - a drum machine D4WN's BEAT can lead (SWTD Link): every pattern it calls free takes what the host writes, and nothing else is in it
  * Run on Linux with a fresh HOME under xvfb-run; tools/standard.cmake builds it. The same file in every repository: the
  * original is in swtd-common/tools. STD_SKIP="a,b": checks a plugin leaves out on purpose (init, idle, state, window,
- * menu, right, gesture, edge), STD_NOEDGE="PianoKey": kinds of parts that overlap on purpose, STD_NOMENU="id,Studio": parameters, or whole views,
+ * menu, right, gesture, edge, link), STD_NOEDGE="PianoKey": kinds of parts that overlap on purpose, STD_NOMENU="id,Studio": parameters, or whole views,
  * whose right click does something else on purpose. */
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "../SwtdLink.h"
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cxxabi.h>
@@ -232,6 +235,42 @@ int main()
         juce::StringArray d;
         for (int i = 0; i < ps.size(); ++i) { const float x = ps[i]->getValue(), y = c.p->getParameters()[i]->getValue(); if (std::abs(x - y) > 2e-3f) d.add(nameOf(ps[i]) + " " + juce::String(x, 3) + "/" + juce::String(y, 3)); }
         say(d.isEmpty(), "state", juce::String(ps.size()) + " parameters come back with the project" + some(d));
+    }
+    {   /* SWTD Link: the patterns a host may take */
+        Plugin a;
+        auto link = [&] {
+            juce::MemoryBlock mb; a.p->getStateInformation(mb);
+            auto x = juce::AudioProcessor::getXmlFromBinary(mb.getData(), (int)mb.getSize());
+            return x != nullptr ? juce::ValueTree::fromXml(*x) : juce::ValueTree::readFromData(mb.getData(), mb.getSize());
+        };
+        a.run(8); pump(50);
+        const auto st = link();
+        const auto voices = swtd::link::read(st);
+        if (swtd::link::hasDetails(st) && !voices.empty()) {
+            const int note = voices[0].note;
+            const auto taken = swtd::link::readTaken(st);
+            std::set<int> listed;
+            for (auto &p : swtd::link::readPatterns(st)) listed.insert(p.n);
+            juce::StringArray lost, rest;
+            int freeOnes = 0;
+            for (int n = 0; n < 16; ++n) {
+                if (listed.count(n) > 0 || std::find(taken.begin(), taken.end(), n) != taken.end()) continue;
+                ++freeOnes;
+                swtd::link::Row row;
+                row.note = note; row.steps.assign(16, 0); row.chance.assign(16, 100); row.steps[0] = 100;
+                a.b.clear(); a.m.clear(); a.m.addEvent(swtd::link::hostRow(n, row), 0);
+                a.p->processBlock(a.b, a.m);
+                a.run(4); pump(20); a.run(4);
+                bool there = false; int more = 0;
+                for (auto &p : swtd::link::readPatterns(link()))
+                    if (p.n == n) for (auto &r : p.rows) { if (r.note == note) there = !r.steps.empty() && r.steps[0] > 0; else for (int v : r.steps) more += v > 0; }
+                if (!there) lost.add(juce::String(n + 1));
+                if (more > 0) rest.add(juce::String(n + 1));
+            }
+            say(lost.isEmpty(), "link", "a host's steps arrive in every free pattern (" + juce::String(freeOnes) + " free, " + juce::String((int)taken.size()) + " taken)" + some(lost));
+            say(rest.isEmpty(), "link", "... and nothing else is in it" + some(rest));
+            say(freeOnes > 0, "link", "there is a free pattern for a host");
+        }
     }
     {   /* the window */
         auto area = juce::Rectangle<int>(0, 0, 1920, 1080);
