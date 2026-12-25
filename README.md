@@ -35,6 +35,17 @@ What every plugin may take without a person looking at it. Two things follow it:
 - **automerge and auto release** (`plugin-automerge.yml`, `plugin-auto-release.yml`): a plugin's own two files only call
   these, so a fix in the flow needs no PR per plugin. Callers: `tools/flow/`.
 
+## Quick builds and Linux packages (`.github/actions`)
+
+One place for all plugins, used by their build.yml at `@stable`:
+
+- `quick` before configure and `quick-keep` after the build, in pull requests and test versions only: what was compiled once is
+  taken over from the newest pull request build (30 days), and there is no link-time optimisation. A release is built as always.
+  DICHT: Windows 2 minutes instead of 8, the Mac 1 instead of 5.
+- `apt`: the Linux packages, with a time limit and three tries.
+
+A new plugin gets both with the workflow `quick rollout` (`repos`: its name). It leaves a build.yml of another form alone and says so.
+
 ## Check a plugin
 
 `tools/sync.sh --check <plugin-folder>` prints `ok` or `differs`.

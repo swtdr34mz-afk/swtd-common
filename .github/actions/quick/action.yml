@@ -1,0 +1,56 @@
+# Quick builds for pull requests and test versions: what was compiled once is not compiled again (ccache, taken over from
+# the newest pull request build of the repository, whichever it was), and no link-time optimisation (quick.cmake).
+# Sets $QUICK for the line "cmake -B build ... $QUICK". A release never uses it: it is built as always.
+# In a plugin's build.yml, before "configure":
+#   - name: quick build (pull requests; a release is built as always)
+#     if: github.event_name == 'pull_request'
+#     uses: swtdr34mz-afk/swtd-common/.github/actions/quick@stable
+# and after "build" the same with quick-keep. Needs "permissions: actions: read". Put in by tools/quick_rollout.py.
+name: quick build
+description: ccache and no link-time optimisation, for pull requests only
+runs:
+  using: composite
+  steps:
+    - name: ccache
+      shell: bash
+      run: |
+        case "$RUNNER_OS" in
+          Linux)   for i in 1 2 3; do sudo timeout -k 10 120 apt-get install -y -qq ccache ninja-build && break; sudo timeout -k 10 120 apt-get update -qq || true; done ;;
+          macOS)   HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ccache || true ;;
+          Windows) choco install ccache -y --no-progress -r || true ;;
+        esac
+        # (a download that fails must not cost the build: then it is only slower)
+        here=$(cd "$GITHUB_ACTION_PATH" && { pwd -W 2>/dev/null || pwd; })
+        q="-DCMAKE_PROJECT_INCLUDE=$here/quick.cmake"
+        [ "$RUNNER_OS" = macOS ] || q="$q -G Ninja"
+        [ "$RUNNER_OS" = Windows ] && q="$q -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl"
+        {
+          echo "QUICK=$q"
+          if command -v ccache > /dev/null; then for l in C CXX OBJC OBJCXX; do echo "CMAKE_${l}_COMPILER_LAUNCHER=ccache"; done; fi
+          echo "CCACHE_DIR=${{ github.workspace }}/.ccache"
+          echo "CCACHE_MAXSIZE=200M"
+          echo "CCACHE_SLOPPINESS=time_macros,include_file_mtime,include_file_ctime,pch_defines"
+        } >> "$GITHUB_ENV"
+    - name: the compiler for Ninja (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+        cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" > nul && set" | ForEach-Object {
+          if ($_ -match '^([^=]+)=(.*)$' -and [Environment]::GetEnvironmentVariable($matches[1]) -ne $matches[2]) {
+            "$($matches[1])=$($matches[2])" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          }
+        }
+    - name: what was compiled before
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # (only from this repository's own branches, never from a fork's pull request)
+        name=quick-$RUNNER_OS-$GITHUB_JOB
+        run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=30" --jq \
+          '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | last | .workflow_run.id // empty') || run=""
+        mkdir -p .ccache
+        if [ -z "$run" ]; then echo "nothing kept yet: this build compiles everything once"
+        elif gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$name" -D .ccache; then echo "taken over from run $run: $(find .ccache -type f | wc -l) files"
+        else echo "::warning::what run $run compiled could not be taken over: this build compiles everything again"; fi

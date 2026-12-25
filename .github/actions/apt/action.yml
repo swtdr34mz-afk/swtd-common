@@ -1,0 +1,26 @@
+# Linux packages with patience: a download that hangs is stopped after five minutes and tried again, three times.
+# (24 Dec 2026: SUPERLOVA stood 90 minutes in "apt-get", then the whole build was thrown away.)
+#   - uses: swtdr34mz-afk/swtd-common/.github/actions/apt@stable
+#     with:
+#       packages: ${{ env.LINUX_DEPS }} xvfb
+name: Linux packages
+description: apt-get install that does not hang
+inputs:
+  packages:
+    description: what to install, separated by spaces
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        o="-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o DPkg::Lock::Timeout=120"
+        for i in 1 2 3; do
+          sudo timeout -k 10 150 apt-get $o update -qq && sudo DEBIAN_FRONTEND=noninteractive timeout -k 10 300 apt-get $o install -y -qq $PACKAGES && exit 0
+          echo "::warning::the packages, try $i, did not come through"
+          sudo dpkg --configure -a || true
+          sleep $((i * 10))
+        done
+        exit 1
