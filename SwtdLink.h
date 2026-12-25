@@ -38,6 +38,9 @@
  *           value for "a host with this link leads". The host plays a voice's note on MIDI channel n + 1 and so says
  *           which pattern it means; the step is the place in the song. The host does not hand the playing back
  *           ("extras" stays 0) and rolls the chances itself.
+ *   taken="2,14"  patterns a host must not take for a free one, though they are not in the list: they hold something no grid can
+ *           show (triplets, a speed of its own, random steps), or the machine has fewer than 16. Every other pattern that is not in
+ *           the list is free: the first row a host sends makes it an empty pattern with that row
  * Host -> machine then:  F0 7D 53 57 4C 02 <n> <note> <len> (<velocity> <chance>) x len F7   one voice of one pattern
  *                        F0 7D 53 57 4C 03 <from> <to> F7   a pattern with everything in it copied to another
  *
@@ -231,6 +234,17 @@ inline void whole (juce::ValueTree& state, const std::vector<Pattern>& patterns,
     }
 }
 
+/* machine side, after whole(): see taken above */
+inline void taken (juce::ValueTree& state, const std::vector<int>& patterns)
+{
+    auto t = state.getChildWithName (tag);
+    if (patterns.empty()) t.removeProperty ("taken", nullptr); else t.setProperty ("taken", join (patterns), nullptr);
+}
+inline void taken (juce::XmlElement& state, const std::vector<int>& patterns)
+{
+    if (auto* t = state.getChildByName (tag.toString())) { if (patterns.empty()) t->removeAttribute ("taken"); else t->setAttribute ("taken", join (patterns)); }
+}
+
 /* the same for a machine whose state is an XmlElement. fits false: a host cannot show all that plays (a speed of its own,
    random hits ...), the machine plays itself */
 inline void whole (juce::XmlElement& state, bool fits, const std::vector<Pattern>& patterns = {}, const std::vector<Part>& parts = {})
@@ -247,6 +261,7 @@ inline void whole (juce::XmlElement& state, bool fits, const std::vector<Pattern
 
 /* host side */
 inline bool hasDetails (const juce::ValueTree& state) { return (int) state.getChildWithName (tag).getProperty ("details", 0) != 0; }
+inline std::vector<int> readTaken (const juce::ValueTree& state) { return split (state.getChildWithName (tag)["taken"].toString()); }
 inline std::vector<Pattern> readPatterns (const juce::ValueTree& state)
 {
     std::vector<Pattern> out;
