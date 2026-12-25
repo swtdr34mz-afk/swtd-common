@@ -11,7 +11,8 @@
      swtd::MpeSlide mpeSlide;                                   (in the processor)
      engine.mpeSlide(ch, mpeSlide.map(v));                      (v = CC 74 / 127, where the engine got v before)
      mpeSlide.save(state);  mpeSlide.load(state);               (getState / setState, next to the "mpe" flag)
-     mpeSlide.addTo(menu, 900, mpeOn);  mpeSlide.handle(r, 900) (the menu that switches MPE; 900 .. 908 are its ids) */
+     mpeSlide.addTo(menu, 900200, mpeOn);  mpeSlide.handle(r, 900200)   (the menu that switches MPE; 900200 .. 900208 are its
+                                                                 ids: no other item of that menu may have them, VCM is 900100) */
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <atomic>
 

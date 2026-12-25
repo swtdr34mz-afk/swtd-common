@@ -13,7 +13,10 @@ Older rounds, with their lessons: `HANDOFF-history.md`. Read it only when you to
 ## State
 - Quick builds: put into the plugins on 25.12. by the workflow `quick rollout` (branch `common/quick-build`, no release, no post).
   Which ones lack it: run it again, it leaves the others alone and names the rest.
-- R3PL1C4, M1CR0 and CL0N3 have a build.yml of another form: by hand, with their next update. D4WN too (its Mac part takes 19 min).
+- D4WN, R3PL1C4, M1CR0 and CL0N3 have a build.yml of another form: done by hand on 25.12. D4WN keeps its own cache step (700 MB, 7 days)
+  and compiles with /Z7 instead of /Zi in a quick build (ccache cannot keep /Zi).
+- SwtdSlide.h (MPE slide): in all 22 synths that need it. The ids of its menu must be free: 900100 belongs to VCM in some of them, use
+  900200 (JEIN, SCH1T, TREEGONE had both on the same ids).
 - SwtdTuning.h (MTS-ESP): in the six acoustic instruments. Test: `tools/tuning_test.cpp`, target `TuningTest`.
 
 ## Open
