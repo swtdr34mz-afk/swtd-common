@@ -1,0 +1,57 @@
+# The released plugins in a small host that saves a project, closes it and opens it again, as Ableton Live does
+# (tools/reopen): Windows, both Macs, Linux. By hand with the repositories' names, or on a push to test/project-reopen.
+name: project reopen
+on:
+  workflow_dispatch:
+    inputs:
+      repos: { description: 'plugins (repository names)', default: 'reeves herzrasen' }
+  push:
+    branches: [test/project-reopen]
+permissions: { contents: read }
+jobs:
+  reopen:
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-15, macos-15-intel, ubuntu-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPOS: ${{ inputs.repos || 'reeves herzrasen dr34mless hydrate t000r timezone' }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: git clone -q --depth 1 --branch 8.0.15 https://github.com/juce-framework/JUCE.git juce
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: build the host
+        run: |
+          S=juce/modules/juce_audio_processors_headless/format_types/VST3_SDK
+          mkdir -p "host/Ableton Live 12 Suite.app/Contents/MacOS"
+          case "$RUNNER_OS" in
+            Windows) cl -nologo -std:c++20 -EHsc -O2 -Zi -DRELEASE=1 -DNDEBUG=1 -I$S tools/reopen/reopen_host.cpp $S/pluginterfaces/base/funknown.cpp "-Fehost/Ableton Live 12 Suite.exe" ole32.lib user32.lib ;;
+            macOS) clang++ -std=c++20 -g -O1 -DRELEASE=1 -DNDEBUG=1 -I$S -x objective-c++ tools/reopen/reopen_host.cpp -x c++ $S/pluginterfaces/base/funknown.cpp -framework Cocoa -o "host/Ableton Live 12 Suite.app/Contents/MacOS/Live" ;;
+            Linux) sudo apt-get update -q >/dev/null; sudo apt-get install -yq xvfb gdb libx11-dev libasound2t64 libfreetype6 libfontconfig1 >/dev/null
+                   g++ -std=c++20 -g -O1 -DRELEASE=1 -DNDEBUG=1 -I$S tools/reopen/reopen_host.cpp $S/pluginterfaces/base/funknown.cpp -o "host/Ableton Live 12 Suite" -ldl -lX11 -lpthread ;;
+          esac
+      - name: open every project again
+        run: |
+          bad=0; all=()
+          for r in $REPOS; do
+            mkdir -p p/$r; ok=1
+            gh release download -R swtdr34mz-afk/$r -p "*-$( [ $RUNNER_OS = macOS ] && echo macOS.zip || ( [ $RUNNER_OS = Windows ] && echo Windows.zip || echo Linux.tar.gz ) )" -D p/$r || { echo "::warning::$r: no download"; continue; }
+            for f in p/$r/*.zip; do [ -f "$f" ] && { [ $RUNNER_OS = macOS ] && ditto -xk "$f" p/$r || 7z x -y -op/$r "$f" >/dev/null; }; done
+            for f in p/$r/*.tar.gz; do [ -f "$f" ] && tar xzf "$f" -C p/$r; done
+            case "$RUNNER_OS" in
+              macOS) V=$(find "$PWD/p/$r" -name "*.vst3" -type d | head -1) ;;
+              Windows) V=$(cygpath -w "$(find "$PWD/p/$r" -name '*.vst3' -type f | head -1)") ;;
+              *) V=$(find "$PWD/p/$r" -path "*vst3*" -name "*.so" | head -1) ;;
+            esac
+            all+=("$V"); echo "=== $r $(ls p/$r | head -1)"
+            run() { case "$RUNNER_OS" in
+              Windows) "./host/Ableton Live 12 Suite.exe" "$@" ;;
+              macOS) "./host/Ableton Live 12 Suite.app/Contents/MacOS/Live" "$@" ;;
+              *) xvfb-run -a "./host/Ableton Live 12 Suite" "$@" ;; esac; }
+            run "$V" || { bad=1; echo "::error::$r crashed"
+              [ $RUNNER_OS = macOS ] && lldb -b -o run -k "bt all" -k "quit 1" -- "./host/Ableton Live 12 Suite.app/Contents/MacOS/Live" "$V" 2>&1 | tail -150 || true; }
+          done
+          echo "=== all in one project"; ROUNDS=1 run "${all[@]}" || { bad=1; echo "::error::all together crashed"; }
+          exit $bad
