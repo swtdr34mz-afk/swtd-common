@@ -63,8 +63,10 @@ A new plugin gets both with the workflow `quick rollout` (`repos`: its name). It
 
 ## The filter envelope's reach (`SwtdReach.h`, `SwtdReachXml.h`)
 
-ENV AMOUNT at its end must open a shut filter all the way (and shut an open one). A new synth: give the envelope the cutoff's
-whole range plus a little, then nothing else is needed. An existing one: `dsp/EnvReach.h` with its numbers, `swtd_reach_more()`
+First the original: does ENV AMOUNT at its end open a shut filter there? If it does not, the plugin does not either (the
+Minimoog's contour is 4 octaves wide by its data sheet: PONYHOF stays as it is; BRUTKASTEN, HARTERMIST and DOPPELKOPF are
+tuned to recordings and stay until a recording says otherwise). Only where the original opens all the way: a new synth gives
+the envelope the cutoff's whole range plus a little. An existing one: `dsp/EnvReach.h` with its numbers, `swtd_reach_more()`
 where the envelope meets the cutoff, and the project and preset hooks. Measure: `tools/env_reach/`. Old projects:
 `tools/reach_test.cpp` (`-DSWTD_REACH=ON`).
 
