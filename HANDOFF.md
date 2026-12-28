@@ -22,9 +22,9 @@ Older rounds, with their lessons: `HANDOFF-history.md`. Read it only when you to
 - SwtdTuning.h (MTS-ESP): in the six acoustic instruments. Test: `tools/tuning_test.cpp`, target `TuningTest`.
 
 ## Open
-- Filter envelope's reach (28.12., README): 16 synths have the longer reach ready on the branch `common/env-reach`, not merged,
-  TREEGONE #89 with `hold`. Merge one only when its original is known to open all the way. Not to be changed: PONYHOF,
-  BRUTKASTEN, HARTERMIST, DOPPELKOPF. ReachTest (old projects) was run on TREEGONE and SCH1T only: run it before each merge.
+- Filter envelope's reach (28.12., README): released in 16 synths by the owner's decision, ReachTest ok on all of them. Not
+  changed: PONYHOF, BRUTKASTEN, HARTERMIST, DOPPELKOPF, and every MPC version. The originals were not measured: when a
+  recording shows that one does not open all the way, lower `more` in its dsp/EnvReach.h (saved sounds need a new conversion).
 - MTS-ESP into the synths, GRAIN-PIANO-VST and HEULSUSE, REEVES first. New instruments from their first version on.
 - Screen reader: #46 (hold), tried on HYDRATE.
 - The plugins' automerge.yml / auto-release.yml: only DICHT calls the central ones (`tools/flow/`). The others after a clear yes,
