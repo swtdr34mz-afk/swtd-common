@@ -61,6 +61,13 @@ A new plugin gets both with the workflow `quick rollout` (`repos`: its name). It
 3. The control: a knob where the voice settings are (or the settings menu), text `0 %` .. `100 %`, `0 % = OFF`.
 4. The SIGNATURE patches use it; old patches and sessions load with 0 (they sound as before).
 
+## The filter envelope's reach (`SwtdReach.h`, `SwtdReachXml.h`)
+
+ENV AMOUNT at its end must open a shut filter all the way (and shut an open one). A new synth: give the envelope the cutoff's
+whole range plus a little, then nothing else is needed. An existing one: `dsp/EnvReach.h` with its numbers, `swtd_reach_more()`
+where the envelope meets the cutoff, and the project and preset hooks. Measure: `tools/env_reach/`. Old projects:
+`tools/reach_test.cpp` (`-DSWTD_REACH=ON`).
+
 ## The `?` button in a plugin
 
 `help.withZoom()` (plugins with section zoom), `help.onChange = [...]` to show or hide the zoom tabs at once, and in

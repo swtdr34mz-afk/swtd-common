@@ -1,0 +1,14 @@
+static P67Engine *E; static uint8_t V[NPARAM];
+X int np(){return NPARAM;}
+X const char*pid(int p){return PARAMS[p].name;}
+X const char*pname(int p){static char b[NPARAM][8];snprintf(b[p],8,"#%d",p);return b[p];}
+X float plo(int p){return 0;}
+X float phi(int p){return PARAMS[p].max;}
+X float xdef(int p){return FACTORY[0].p[p];}
+X void reset(){delete E;E=new P67Engine();E->prepare(48000.0);memcpy(V,FACTORY[0].p,NPARAM);
+ V[P_NOISE]=0;V[P_MIX_O2]=0;V[P_MIX_O1]=100;V[P_O1_SUB]=0;V[P_O1_SHAPE]=64;V[P_RESO]=0;V[P_HPF]=0;V[P_HP_RESO]=0;V[P_HP_ENV]=64;V[P_KEYTRK]=0;V[P_FVEL]=0;
+ V[P_FA]=0;V[P_FD]=127;V[P_FS]=127;V[P_AA]=0;V[P_AS]=127;V[P_LFO_AMT]=0;V[P_L2_AMT]=0;V[P_PM_FENV]=64;V[P_PM_OSC2]=64;V[P_CH_MIX]=0;V[P_DIST]=0;V[P_RV_MIX]=0;V[P_DL_MIX]=0;V[P_VINTAGE]=0;V[P_SPREAD]=0;V[P_UNISON]=0;V[P_AVEL]=0;V[P_AT_DEST]=0;
+ E->patch(V);E->vcm(0);}
+X void setp(int p,float v){V[p]=(uint8_t)v;E->patch(V);}
+X void on(int n,float v){E->noteOn(n,n,v,1.0f);}
+X void render(float*l,float*r,int n){E->render(l,r,n);}
