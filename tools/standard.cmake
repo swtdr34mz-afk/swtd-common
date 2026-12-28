@@ -44,7 +44,7 @@ endif()
 
 # Do old projects keep their envelope's sweep (reach_test.cpp beside this file, SwtdReach.h)? -DSWTD_REACH=ON builds ReachTest.
 option(SWTD_REACH "build ReachTest, old projects and the filter envelope's reach" OFF)
-if(SWTD_REACH AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/dsp/EnvReach.h)
+if(SWTD_REACH AND NOT TARGET ReachTest AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/dsp/EnvReach.h)
     get_property(_swtd_rall DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY BUILDSYSTEM_TARGETS)
     foreach(_t ${_swtd_rall})
         get_target_property(_p ${_t} JUCE_PLUGIN_CODE)
