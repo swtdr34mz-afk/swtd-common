@@ -28,7 +28,7 @@ int main()
     pump(300);
     /* STEMS_SHOT=FILE.png: only a picture of the window, twice its size, to see where the key sits */
     if (const auto f = juce::SystemStats::getEnvironmentVariable("STEMS_SHOT", {}); f.isNotEmpty()) {
-        std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+        std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
         if (const auto w = juce::SystemStats::getEnvironmentVariable("STEMS_W", {}).getIntValue(); w > 0) ed->setSize(w, juce::roundToInt((double)w * ed->getHeight() / ed->getWidth()));
         ed->addToDesktop(0);
         ed->setVisible(true);
