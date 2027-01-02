@@ -7,6 +7,10 @@ REF = 'stable'
 USES = 'swtdr34mz-afk/swtd-common/.github/actions/linux-box@'
 
 
+def body(t, job):
+    return re.search(r'(?ms)^  ' + re.escape(job) + r':.*?(?=^  [\w-]+:|\Z)', t)[0]
+
+
 def box(t):
     # the matrix of the job "plan": the Linux entry gets its box (written in plain and in escaped quotes)
     t = re.sub(r'\{"os": ?"ubuntu-22\.04", ?"name": ?"Linux"\}', '{"os": "ubuntu-latest", "name": "Linux", "box": "ubuntu:22.04"}', t)
@@ -17,6 +21,8 @@ def box(t):
         m = re.match(r'  ([\w-]+):\s*(#.*)?$', l)
         if m: job, box_due = m[1], None
         if re.match(r'    runs-on: ubuntu-22\.04\s*$', l):
+            if re.search(r'setup-node|emsdk', body(t, job)):        # (a browser or a toolchain of its own, nothing of it goes to users: on the machine)
+                out.append('    runs-on: ubuntu-latest'); continue
             out += ['    runs-on: ubuntu-latest', '    container: ubuntu:22.04']; box_due = 'always'; continue
         if re.match(r'    runs-on: \$\{\{ matrix\.os \}\}\s*$', l) and '"box"' in t.replace('\\', ''):
             out += [l, '    container: ${{ matrix.box }}      # (Linux alone has one)']; box_due = 'linux'; continue
