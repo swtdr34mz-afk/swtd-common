@@ -76,3 +76,11 @@ where the envelope meets the cutoff, and the project and preset hooks. Measure: 
 
 `help.withZoom()` (plugins with section zoom), `help.onChange = [...]` to show or hide the zoom tabs at once, and in
 `resized()` `help.placeBesidePhone(phoneBoundsInPanel, panelW, panelH)` - or `help.placeCorner()` without PHONE.
+
+## Stems (SwtdStems.h)
+
+The STEMS key of the drum machines: every track as its own WAV, all the same length from the first beat on, plus the whole mix, in
+`Documents/swtdr34mz/<PLUGIN>/Stems`. A second, unseen copy of the plugin plays the pattern (at least 8 bars, or the song once); the
+open one stays as it is. The processor is a `swtd::stems::Host` (`stemJob`, `stemSetup`), the panel holds a `swtd::stems::Key` -
+after the member `proc`, never before it. Model: HEXENKESSEL. Test: `-DSWTD_STEMS=ON`, target `StemsTest`; `STEMS_SHOT=x.png` only
+draws the window.
