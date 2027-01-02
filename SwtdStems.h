@@ -113,7 +113,7 @@ struct Export : std::enable_shared_from_this<Export> {
             /* the copies die where they were made */
             juce::MessageManager::callAsync([x, good, done] {
                 for (auto &c : x->copy) c.reset();
-                x->state = good ? 1 : -1;
+                x->state = !good ? -1 : x->files.isEmpty() ? 2 : 1;
                 if (done) done(*x);
             });
         }).detach();
@@ -158,6 +158,7 @@ private:
         for (int k = 0; k < 2; ++k)
             if (!pass(k)) { files.clear(); folder.deleteRecursively(); return false; }
         files.sort();
+        if (files.isEmpty()) folder.deleteRecursively();   /* (nothing on the steps: no empty folder either) */
         return true;
     }
     bool pass(int k)
@@ -264,7 +265,7 @@ public:
     juce::String word() const
     {
         if (host.stems && host.stems->state == 0) return juce::String((int)(host.stems->progress * 100.0f)) + " %";
-        return shown != 0 && juce::Time::getMillisecondCounter() - shown < 2500 ? (host.stems && host.stems->state > 0 ? "DONE" : "FAILED") : "STEMS";
+        return shown != 0 && juce::Time::getMillisecondCounter() - shown < 2500 ? (host.stems == nullptr || host.stems->state < 0 ? "FAILED" : host.stems->state == 2 ? "EMPTY" : "DONE") : "STEMS";
     }
     void click()
     {

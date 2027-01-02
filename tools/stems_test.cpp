@@ -54,6 +54,14 @@ int main()
         auto x = swtd::stems::Export::start(*p, *h, [&](swtd::stems::Export &) { over = true; });
         float heard = 0;
         while (!over && juce::Time::getMillisecondCounter() - t0 < 240000) { heard = juce::jmax(heard, live()); pump(20); }
+        if (over && x->state == 2 && round == 0 && p->getCurrentProgram() + 1 < p->getNumPrograms()) {   /* the one it starts with is empty: the next */
+            ok(!x->folder.exists() && x->files.isEmpty(), "an empty pattern: no folder");
+            p->setCurrentProgram(p->getCurrentProgram() + 1);
+            pump(300);
+            live();
+            round = -1;
+            continue;
+        }
         ok(over && x->state == 1, "made in " + juce::String((juce::Time::getMillisecondCounter() - t0) / 1000.0, 1) + " s: " + x->folder.getFileName());
         ok(heard < 1e-3f, "the open plugin stays quiet meanwhile");
         if (!over || x->state != 1) return 1;
