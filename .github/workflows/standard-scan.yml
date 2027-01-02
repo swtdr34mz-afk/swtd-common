@@ -38,7 +38,8 @@ jobs:
 
   scan:
     needs: pick
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -46,6 +47,7 @@ jobs:
       matrix:
         repo: ${{ fromJSON(needs.pick.outputs.repos) }}
     steps:
+      - uses: swtdr34mz-afk/swtd-common/.github/actions/linux-box@stable
       - uses: actions/checkout@v4
         with:
           repository: ${{ github.repository_owner }}/${{ matrix.repo }}

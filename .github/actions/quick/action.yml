@@ -33,7 +33,7 @@ runs:
         {
           echo "QUICK=$q"
           if command -v ccache > /dev/null; then for l in C CXX OBJC OBJCXX; do echo "CMAKE_${l}_COMPILER_LAUNCHER=ccache"; done; fi
-          echo "CCACHE_DIR=${{ github.workspace }}/.ccache"
+          echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache"          # (not github.workspace: wrong in a container)
           echo "CCACHE_MAXSIZE=200M"
           echo "CCACHE_SLOPPINESS=time_macros,include_file_mtime,include_file_ctime,pch_defines"
         } >> "$GITHUB_ENV"
