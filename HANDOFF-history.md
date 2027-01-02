@@ -235,3 +235,8 @@ Open:
   the MPC build flattens: there it stays a real copy, and `tools/use_common.py` keeps it at common's state.
 - `swtd-hw/SwtdHw.{h,cpp}` (the hardware link) is here; the plugins forward to it. Each plugin keeps its own
   `swtd-hw/synths/*.json` (the synth it is modelled on).
+
+# From HANDOFF.md, 25.12.2026
+- SwtdSlide.h (MPE slide): in all 22 synths that need it. The ids of its menu must be free: 900100 belongs to VCM in some of them, use
+  900200 (JEIN, SCH1T, TREEGONE had both on the same ids).
+- SwtdTuning.h (MTS-ESP): in the six acoustic instruments. Test: `tools/tuning_test.cpp`, target `TuningTest`.
