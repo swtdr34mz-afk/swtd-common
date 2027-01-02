@@ -60,6 +60,24 @@ if(SWTD_REACH AND NOT TARGET ReachTest AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/ds
     target_link_libraries(ReachTest PRIVATE ${_swtd_rplugin})
 endif()
 
+# Does the STEMS key make its stems (stems_test.cpp beside this file, SwtdStems.h)? -DSWTD_STEMS=ON builds StemsTest.
+option(SWTD_STEMS "build StemsTest, every track as its own WAV" OFF)
+if(SWTD_STEMS AND NOT TARGET StemsTest)
+    get_property(_swtd_sall DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(_t ${_swtd_sall})
+        get_target_property(_p ${_t} JUCE_PLUGIN_CODE)
+        if(_p)
+            set(_swtd_splugin ${_t})
+            break()
+        endif()
+    endforeach()
+    add_executable(StemsTest ${CMAKE_CURRENT_LIST_DIR}/stems_test.cpp)
+    target_compile_features(StemsTest PRIVATE cxx_std_17)
+    target_include_directories(StemsTest PRIVATE $<TARGET_PROPERTY:${_swtd_splugin},INCLUDE_DIRECTORIES>)
+    target_compile_definitions(StemsTest PRIVATE $<TARGET_PROPERTY:${_swtd_splugin},COMPILE_DEFINITIONS>)
+    target_link_libraries(StemsTest PRIVATE ${_swtd_splugin})
+endif()
+
 # The plugin's card (card/README.md): what it is, for D4WN. Checked and put into the VST3; missing: a pull request goes red
 include(${CMAKE_CURRENT_LIST_DIR}/card.cmake OPTIONAL)
 if(COMMAND swtd_card)
