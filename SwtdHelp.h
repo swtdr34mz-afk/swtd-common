@@ -16,6 +16,7 @@
 */
 #pragma once
 #include <atomic>
+#include <type_traits>
 #include "SwtdGesture.h"
 #include <cmath>
 #include <cstdlib>
@@ -250,7 +251,9 @@ struct ManLine { char kind; const char *a, *b; };   /* 'H' chapter, 'S' sub-head
 class ManualView : public juce::Component
 {
 public:
-    ManualView(const ManLine *lines, juce::String name) : man(lines), title(std::move(name))
+    /* count: how many lines the list has. Twelve plugins had a list without the closing { 0, nullptr, nullptr }, and opening
+       the manual read on behind it until the plugin (and its DAW) was gone (2.1.2027) */
+    ManualView(const ManLine *lines, juce::String name, int count = endless) : man(lines), nMan(count), title(std::move(name))
     {
         setWantsKeyboardFocus(true);
         text.setMultiLine(true, true); text.setReadOnly(true); text.setCaretVisible(false);
@@ -264,13 +267,14 @@ public:
         setTitle("Manual"); setDescription(title + " manual");
     }
     /* open it over the editor that holds `from` (the "?") */
-    static void show(juce::Component &from, const ManLine *lines, const juce::String &name)
+    static constexpr int endless = 1 << 30;   /* not known: the closing line ends it */
+    static void show(juce::Component &from, const ManLine *lines, const juce::String &name, int count = endless)
     {
         juce::Component *ed = from.findParentComponentOfClass<juce::AudioProcessorEditor>();
         if (ed == nullptr) ed = from.getParentComponent();
         if (ed == nullptr || lines == nullptr) return;
         for (auto *c : ed->getChildren()) if (dynamic_cast<ManualView *>(c) != nullptr) { c->toFront(true); return; }
-        auto *v = new ManualView(lines, name);
+        auto *v = new ManualView(lines, name, count);
         ed->addAndMakeVisible(v);
         v->setBounds(ed->getLocalBounds());
         v->toFront(true); v->grabKeyboardFocus();
@@ -340,8 +344,9 @@ private:
             text.insertTextAtCaret(s);
         };
         bool first = true;
-        for (auto *l = man; l->a != nullptr; ++l) {
-            juce::String a = juce::String::fromUTF8(l->a), b = juce::String::fromUTF8(l->b);
+        for (int i = 0; i < nMan && man[i].a != nullptr; ++i) {
+            auto *l = man + i;
+            juce::String a = juce::String::fromUTF8(l->a), b = juce::String::fromUTF8(l->b != nullptr ? l->b : "");
             switch (l->kind) {
                 case 'H': put(juce::String(first ? "" : "\n") + a.toUpperCase() + "\n", fs * 1.35f, true, hc); break;
                 case 'S': put("\n" + a + "\n", fs * 1.1f, true, tc); break;
@@ -367,6 +372,7 @@ private:
         juce::MessageManager::callAsync([self] { if (self != nullptr) delete self.getComponent(); });
     }
     const ManLine *man;
+    int nMan;
     juce::String title;
     juce::TextEditor text;
     float filled = 0.0f;
@@ -391,7 +397,9 @@ public:
     /* or relative to the "?": its centre moved by (dx, dy) diameters of the "?" (scales and skins along with it) */
     HelpButton &kofiNear(float dx, float dy) { kofiDx = dx; kofiDy = dy; kofiRel = true; return *this; }
     /* the built-in manual (src/ManualText.h's kManual, mantext.py): "Manual" opens it in the plugin, offline */
-    HelpButton &withManual(const ManLine *lines, juce::String name) { man = lines; manName = std::move(name); return *this; }
+    template <size_t N> HelpButton &withManual(const ManLine (&lines)[N], juce::String name) { man = lines; nMan = (int)N; manName = std::move(name); return *this; }
+    /* (a pointer, where the list itself is not at hand: that one needs its closing line) */
+    template <typename P, typename = std::enable_if_t<std::is_pointer<P>::value>> HelpButton &withManual(P lines, juce::String name) { man = lines; nMan = ManualView::endless; manName = std::move(name); return *this; }
     std::function<void()> onChange;
     std::function<void()> onCode;   /* (set: the menu has "Enter code...") */
     explicit HelpButton(juce::String manualSlug) : slug(std::move(manualSlug))
@@ -456,7 +464,7 @@ public:
         juce::Component::SafePointer<HelpButton> self(this);
         m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [s, self](int r) {
             if (r == 1) juce::URL("https://swtdr34mz-afk.github.io/manuals/" + s + "/").launchInDefaultBrowser();
-            if (r == 4 && self != nullptr) ManualView::show(*self, self->man, self->manName);
+            if (r == 4 && self != nullptr) ManualView::show(*self, self->man, self->manName, self->nMan);
             if (r == 2) HelpSettings::setTips(!HelpSettings::tips());
             if (r == 5) juce::URL(KofiButton::url).launchInDefaultBrowser();
             if (r == 3) HelpSettings::setZoom(!HelpSettings::zoom());
@@ -474,6 +482,7 @@ private:
     bool kofiRel = false;
     juce::String slug, manName;
     const ManLine *man = nullptr;
+    int nMan = ManualView::endless;
     bool over = false, zoomItem = false;
 };
 
