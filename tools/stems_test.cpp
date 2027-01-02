@@ -65,7 +65,7 @@ int main()
         ok(heard < 1e-3f, "the open plugin stays quiet meanwhile");
         if (!over || x->state != 1) return 1;
         const auto want = (int)std::llround(job.length() * 60.0 / juce::jlimit(20.0, 400.0, job.bpm) * 48000) + (int)(job.tail * 48000);
-        Buf sum(2, want), mix;
+        Buf sum(2, want), mix, fx;
         sum.clear();
         int stems = 0, first = want;
         bool same = true, finite = true;
@@ -75,12 +75,17 @@ int main()
             for (int i = 0; i < b.getNumSamples(); ++i) finite &= std::isfinite(b.getSample(0, i));
             if (round == 0) std::printf("     %-44s %6.1f dB  peak %.2f  from %d\n", f.getFileName().toRawUTF8(), db(b), b.getMagnitude(0, b.getNumSamples()), onset(b));
             if (f.getFileName().endsWith(" MIX.wav")) { mix = b; continue; }
-            if (!f.getFileName().endsWith(" FX.wav")) { ++stems; first = juce::jmin(first, onset(b)); }
+            if (f.getFileName().endsWith(" FX.wav")) fx = b; else { ++stems; first = juce::jmin(first, onset(b)); }
             for (int c = 0; c < 2; ++c) sum.addFrom(c, 0, b, c, 0, juce::jmin(want, b.getNumSamples()));
         }
         ok(same && finite, "every file is " + juce::String(want / 48000.0, 2) + " s long (" + juce::String(job.length(), 2) + " beats and what rings)");
         ok(stems >= 2, juce::String(stems) + " tracks");
         ok(mix.getNumSamples() == want && db(mix) > -50, "the mix plays");
+        if (fx.getNumSamples() == want && mix.getNumSamples() == want) {
+            Buf d(mix);
+            for (int c = 0; c < 2; ++c) d.addFrom(c, 0, fx, c, 0, want, -1.0f);
+            ok(db(d) - db(mix) > -20, "FX is not the whole mix once more");
+        }
         if (mix.getNumSamples() == want) {
             /* the stems together against the mix: one gain for all (a master stage may sit on the mix) */
             double a = 0, c2 = 0;
@@ -94,10 +99,9 @@ int main()
         }
         if (round == 1) { Buf d(before); for (int c = 0; c < 2; ++c) d.addFrom(c, 0, mix, c, 0, juce::jmin(d.getNumSamples(), mix.getNumSamples()), -1.0f); ok(db(d) - db(mix) < -20, "a second time the same: " + juce::String(db(d) - db(mix), 1) + " dB"); ok(got.getReference(0).existsAsFile(), "the first folder is still there"); }
         before = mix; got = x->files;
+        if (const auto dir = juce::SystemStats::getEnvironmentVariable("STEMS_DIR", {}); dir.isNotEmpty()) for (auto &f : got) f.copyFileTo(juce::File(dir).getChildFile(f.getFileName()));
         if (round == 1 || bad) x->folder.deleteRecursively();
     }
-    const auto dir = juce::SystemStats::getEnvironmentVariable("STEMS_DIR", {});
-    if (dir.isNotEmpty()) for (auto &f : got) f.copyFileTo(juce::File(dir).getChildFile(f.getFileName()));
     p.reset();
     std::printf(bad ? "%d FAILED\n" : "all fine\n", bad);
     return bad != 0;
