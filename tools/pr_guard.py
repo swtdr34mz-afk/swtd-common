@@ -139,53 +139,64 @@ def main():
         repos = [r["full_name"] for r in pages("user/repos?affiliation=owner") if not r["archived"] and r["owner"]["login"] == OWNER]
     rows = []   # (kind, repo, number, title, note)
     for repo in repos:
-        prs = gh(f"repos/{repo}/pulls?state=open&per_page=100", check=False) or []
-        for p in prs:
-            if p["head"]["repo"] is None or p["head"]["repo"]["full_name"] != repo:
-                continue   # (forks: not ours to touch)
-            n, title = p["number"], p["title"]
-            labels = {l["name"] for l in p["labels"]}
-            if p["draft"]:
-                continue
-            if "hold" in labels:
-                rows.append(("held", repo, n, title, "label hold"))
-                continue
-            full = gh(f"repos/{repo}/pulls/{n}")
-            for _ in range(3):   # (GitHub computes mergeability lazily)
-                if full["mergeable"] is not None:
-                    break
-                time.sleep(3)
-                full = gh(f"repos/{repo}/pulls/{n}")
-            hours = age_h(full["updated_at"])
-            if full["mergeable"] is False:
-                done, note = resolve(repo, full)
-                rows.append(("fixed" if done else "conflict", repo, n, title, note))
-                continue
-            red, busy, nchecks = checks(repo, full["head"]["sha"])
-            if red:
-                rows.append(("red", repo, n, title, "red: " + ", ".join(red)))
-                continue
-            if busy or hours < GRACE_H:
-                continue
-            files = [f["filename"] for f in pages(f"repos/{repo}/pulls/{n}/files")]
-            if any(f.startswith(".github/workflows/") for f in files):
-                rows.append(("you", repo, n, title, "green, changes workflows: merge it yourself"))
-                continue
-            if full["mergeable_state"] not in ("clean", "unstable", "has_hooks") or nchecks == 0:
-                rows.append(("stale", repo, n, title, f"open {hours:.0f} h, state {full['mergeable_state']}, {nchecks} checks"))
-                continue
-            if DRY:
-                rows.append(("merged", repo, n, title, "would merge (dry run)"))
-                continue
-            r = gh("-X", "PUT", f"repos/{repo}/pulls/{n}/merge", "-f", "merge_method=merge", "-f", f"sha={full['head']['sha']}", check=False)
-            ok = bool(r and r.get("merged"))
-            rows.append(("merged" if ok else "stale", repo, n, title, "green, merged by the guard" if ok else "green, but the merge was refused"))
+        # (one repository that cannot be read must not blind the guard for all the others: from 28 Dec 2026 to 2 Jan 2027 every
+        # run died at SANDMAN, a private one whose checks the token may not read, and the issue stood still)
+        try:
+            look(repo, rows)
+        except Exception as e:
+            rows.append(("unread", repo, 0, "could not be looked at", " ".join(str(e).split())[:200]))
     report(rows)
+    if len(repos) and sum(r[0] == "unread" for r in rows) > len(repos) // 2:
+        sys.exit("most repositories could not be read: is the token still good?")
 
 
-ORDER = ["red", "conflict", "you", "stale", "held", "fixed", "merged"]
+def look(repo, rows):
+    prs = gh(f"repos/{repo}/pulls?state=open&per_page=100", check=False) or []
+    for p in prs:
+        if p["head"]["repo"] is None or p["head"]["repo"]["full_name"] != repo:
+            continue   # (forks: not ours to touch)
+        n, title = p["number"], p["title"]
+        labels = {l["name"] for l in p["labels"]}
+        if p["draft"]:
+            continue
+        if "hold" in labels:
+            rows.append(("held", repo, n, title, "label hold"))
+            continue
+        full = gh(f"repos/{repo}/pulls/{n}")
+        for _ in range(3):   # (GitHub computes mergeability lazily)
+            if full["mergeable"] is not None:
+                break
+            time.sleep(3)
+            full = gh(f"repos/{repo}/pulls/{n}")
+        hours = age_h(full["updated_at"])
+        if full["mergeable"] is False:
+            done, note = resolve(repo, full)
+            rows.append(("fixed" if done else "conflict", repo, n, title, note))
+            continue
+        red, busy, nchecks = checks(repo, full["head"]["sha"])
+        if red:
+            rows.append(("red", repo, n, title, "red: " + ", ".join(red)))
+            continue
+        if busy or hours < GRACE_H:
+            continue
+        files = [f["filename"] for f in pages(f"repos/{repo}/pulls/{n}/files")]
+        if any(f.startswith(".github/workflows/") for f in files):
+            rows.append(("you", repo, n, title, "green, changes workflows: merge it yourself"))
+            continue
+        if full["mergeable_state"] not in ("clean", "unstable", "has_hooks") or nchecks == 0:
+            rows.append(("stale", repo, n, title, f"open {hours:.0f} h, state {full['mergeable_state']}, {nchecks} checks"))
+            continue
+        if DRY:
+            rows.append(("merged", repo, n, title, "would merge (dry run)"))
+            continue
+        r = gh("-X", "PUT", f"repos/{repo}/pulls/{n}/merge", "-f", "merge_method=merge", "-f", f"sha={full['head']['sha']}", check=False)
+        ok = bool(r and r.get("merged"))
+        rows.append(("merged" if ok else "stale", repo, n, title, "green, merged by the guard" if ok else "green, but the merge was refused"))
+
+
+ORDER = ["red", "conflict", "you", "stale", "unread", "held", "fixed", "merged"]
 WORDS = {"red": "Red build", "conflict": "Conflict that needs a hand", "you": "Waiting for you",
-         "stale": "Open too long", "held": "On hold (label)", "fixed": "Conflict fixed by the guard",
+         "stale": "Open too long", "unread": "Could not be read", "held": "On hold (label)", "fixed": "Conflict fixed by the guard",
          "merged": "Merged by the guard"}
 
 
@@ -199,7 +210,8 @@ def report(rows):
             continue
         lines.append(f"### {WORDS[kind]}")
         for _, repo, n, title, note in part:
-            lines.append(f"- [{repo.split('/')[1]} #{n}](https://github.com/{repo}/pull/{n}) {title} - {note}")
+            link = f"[{repo.split('/')[1]} #{n}](https://github.com/{repo}/pull/{n})" if n else repo.split("/")[1]
+            lines.append(f"- {link} {title} - {note}")
         lines.append("")
     if not rows:
         lines.append("Nothing stuck.")
