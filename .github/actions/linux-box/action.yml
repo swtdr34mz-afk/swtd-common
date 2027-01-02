@@ -1,0 +1,38 @@
+# The Linux builds run in a box with Ubuntu 22.04 (container: ubuntu:22.04) on whatever machine GitHub has. So the plugins
+# go on working on older systems (built on a newer Ubuntu they would need its glibc), and nobody has to move house again when
+# GitHub takes a machine away: ubuntu-22.04 goes on 17 April 2027, with trial outages from 23 March.
+# The box is nearly empty; this puts in what the machine had. FIRST step of the job, before the checkout (that needs git):
+#   runs-on: ubuntu-latest
+#   container: ubuntu:22.04
+#   steps:
+#     - uses: swtdr34mz-afk/swtd-common/.github/actions/linux-box@stable
+#     - uses: actions/checkout@v4
+# In a matrix with Windows and the Mac: container: ${{ matrix.box }} (only Linux has one) and if: runner.os == 'Linux'.
+# In a box the workspace has another path than on the machine: $GITHUB_WORKSPACE is right, ${{ github.workspace }} is not.
+# Put in by tools/linux_box.py.
+name: linux box
+description: what a fresh Ubuntu 22.04 container needs to build a plugin
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        . /etc/os-release; echo "$PRETTY_NAME, $(ldd --version | head -1)"
+        if [ "$(id -u)" != 0 ]; then echo "this is the machine, not the box: nothing to do"; exit 0; fi
+        export DEBIAN_FRONTEND=noninteractive
+        o="-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+        for i in 1 2 3; do
+          timeout -k 10 150 apt-get $o update -qq && timeout -k 10 400 apt-get $o install -y -qq --no-install-recommends \
+            sudo git curl wget ca-certificates build-essential cmake ninja-build ccache pkg-config python3 python3-pip python3-venv \
+            zip unzip p7zip-full xz-utils jq file bc procps psmisc patchelf xvfb xauth x11-utils fontconfig \
+            fonts-dejavu-core fonts-liberation fonts-noto-color-emoji locales tzdata > /tmp/apt.log 2>&1 && break
+          tail -5 /tmp/apt.log; echo "::warning::the box, try $i, did not come through"; dpkg --configure -a || true; sleep $((i * 10))
+          [ $i = 3 ] && exit 1
+        done
+        ln -sf bash /bin/sh       # (a step without "shell:" runs in sh here, in bash on the machine)
+        git config --system --add safe.directory '*'
+        # GitHub's own tool, for what the quick build takes over
+        v=2.102.0; s=7e54a307f90afdc59796c325ec0c49fb09e6c18537727207a8ac7513584ea5b0
+        curl -fsSL --retry 3 --max-time 90 -o /tmp/gh.deb "https://github.com/cli/cli/releases/download/v$v/gh_${v}_linux_amd64.deb" &&
+          echo "$s  /tmp/gh.deb" | sha256sum -c --quiet - && dpkg -i /tmp/gh.deb > /dev/null || echo "::warning::no gh in the box"
+        echo "cmake $(cmake --version | head -1 | cut -d' ' -f3), gcc $(gcc -dumpfullversion), $(gh --version 2>/dev/null | head -1)"
