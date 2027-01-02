@@ -45,7 +45,7 @@ struct Job {
 
 struct Export;
 struct Host {
-    virtual ~Host() = default;
+    virtual ~Host();                                                  /* (closed while it runs: it stops first) */
     virtual Job stemJob() = 0;
     virtual void stemSetup(juce::AudioProcessor &copy, bool split) = 0;
     virtual bool stemReady(juce::AudioProcessor &) { return true; }   /* (a copy that loads its sounds in the background) */
@@ -70,9 +70,9 @@ struct Head : juce::AudioPlayHead {
     }
 };
 
-struct Export : std::enable_shared_from_this<Export> {
+struct Export : std::enable_shared_from_this<Export>, private juce::AsyncUpdater {
     std::atomic<float> progress{0.0f};
-    std::atomic<int> state{0};                    /* 0 runs, 1 done, -1 failed */
+    std::atomic<int> state{0};                    /* 0 runs, 1 done, 2 done but nothing to hear (no files), -1 failed */
     juce::File folder;
     juce::Array<juce::File> files;                /* (read when it is done) */
     std::atomic<bool> stop{false};
@@ -108,21 +108,34 @@ struct Export : std::enable_shared_from_this<Export> {
         x->base = juce::File::createLegalFileName(base + " " + juce::String(x->job.bpm, std::abs(x->job.bpm - std::round(x->job.bpm)) < 0.05 ? 0 : 1) + "bpm");
         x->folder = root(x->job.product).getChildFile(x->base).getNonexistentSibling(true);
         host.stems = x;
-        std::thread([x, done] {
-            const bool good = x->run();
-            /* the copies die where they were made */
-            juce::MessageManager::callAsync([x, good, done] {
-                for (auto &c : x->copy) c.reset();
-                x->state = !good ? -1 : x->files.isEmpty() ? 2 : 1;
-                if (done) done(*x);
-            });
-        }).detach();
+        x->done = done;
+        x->worker = std::thread([e = x.get()] { e->good = e->run(); e->triggerAsyncUpdate(); });
         return x;
     }
+    /* the plugin goes: nothing of it may run or wait in the queue any more (the DAW unloads its code) */
+    void halt()
+    {
+        stop = true;
+        if (worker.joinable()) worker.join();
+        cancelPendingUpdate();
+    }
+    ~Export() override { halt(); }
     static juce::File root(const juce::String &product) { return swtd::folder::of(product).getChildFile("Stems"); }
 
 private:
+    /* back on the message thread: the copies die where they were made */
+    void handleAsyncUpdate() override
+    {
+        if (worker.joinable()) worker.join();
+        const auto keep = shared_from_this();
+        for (auto &c : copy) c.reset();
+        state = !good ? -1 : files.isEmpty() ? 2 : 1;
+        if (done) done(*this);
+    }
     static constexpr int BLOCK = 256;
+    std::thread worker;
+    std::function<void(Export &)> done;
+    bool good = false;
     Job job;
     double sr = 48000.0;
     juce::String base;
@@ -227,6 +240,8 @@ private:
         return true;
     }
 };
+
+inline Host::~Host() { if (stems) stems->halt(); }
 
 /* a key as most of the bars above the panels have them: the colours top to bottom, at rest and under the mouse */
 inline auto barLook(std::function<juce::Font(float)> font, float size, juce::uint32 text, juce::uint32 lit, juce::uint32 rim,

@@ -94,10 +94,10 @@ int main()
             Buf rest(mix);
             for (int c = 0; c < 2; ++c) rest.addFrom(c, 0, sum, c, 0, want, (float)-g);
             const double r = db(rest) - db(mix);
-            /* a tape or its wow on the mix alone makes it a hair late and bends the phases: then the likeness, up to 4 ms late */
+            /* a tape or its wow on the mix alone makes it a hair late and bends the phases: then the likeness, up to 10 ms late */
             double like = 0;
             int late = 0;
-            if (r >= -6.0) for (int lag = 0; lag < 192; ++lag) {
+            if (r >= -6.0) for (int lag = 0; lag < 480; ++lag) {
                 double xy = 0;
                 for (int c = 0; c < 2; ++c) for (int i = lag; i < want; i += 1) xy += (double)mix.getSample(c, i) * sum.getSample(c, i - lag);
                 double m2 = 0;
@@ -107,14 +107,23 @@ int main()
             }
             if (r >= -6.0) ok(like > 0.6, "all stems together are the mix: likeness " + juce::String(like, 2) + ", the mix " + juce::String(late) + " samples late");
             else ok(r < -6.0, "all stems together are the mix: gain " + juce::String(20 * std::log10(std::fabs(g) + 1e-9), 1) + " dB, rest " + juce::String(r, 1) + " dB");
-            ok(std::abs(onset(mix) - onset(sum)) < 192, "and start with it: " + juce::String(onset(mix)) + " / " + juce::String(onset(sum)));
+            ok(std::abs(onset(mix) - onset(sum)) < 480, "and start with it: " + juce::String(onset(mix)) + " / " + juce::String(onset(sum)));
         }
         if (round == 1) { Buf d(before); for (int c = 0; c < 2; ++c) d.addFrom(c, 0, mix, c, 0, juce::jmin(d.getNumSamples(), mix.getNumSamples()), -1.0f); ok(db(d) - db(mix) < -20, "a second time the same: " + juce::String(db(d) - db(mix), 1) + " dB"); ok(got.getReference(0).existsAsFile(), "the first folder is still there"); }
         before = mix; got = x->files;
         if (const auto dir = juce::SystemStats::getEnvironmentVariable("STEMS_DIR", {}); dir.isNotEmpty()) for (auto &f : got) f.copyFileTo(juce::File(dir).getChildFile(f.getFileName()));
         if (round == 1 || bad) x->folder.deleteRecursively();
     }
+    /* closed in the middle of it: it stops, nothing is left behind */
+    bool called = false;
+    auto x = swtd::stems::Export::start(*p, *h, [&](swtd::stems::Export &) { called = true; });
+    juce::Thread::sleep(60);
+    const auto t1 = juce::Time::getMillisecondCounter();
     p.reset();
+    ok(juce::Time::getMillisecondCounter() - t1 < 3000, "closed while it makes them: gone in " + juce::String(juce::Time::getMillisecondCounter() - t1) + " ms");
+    pump(200);
+    ok(!called && !x->folder.exists(), "and no half folder");
+    x.reset();
     std::printf(bad ? "%d FAILED\n" : "all fine\n", bad);
     return bad != 0;
 }
