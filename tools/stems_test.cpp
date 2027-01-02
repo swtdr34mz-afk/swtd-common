@@ -26,6 +26,21 @@ int main()
     p->prepareToPlay(48000, 512);
     if (const auto s = juce::SystemStats::getEnvironmentVariable("STEMS_PROG", {}); s.isNotEmpty()) p->setCurrentProgram(s.getIntValue());
     pump(300);
+    /* STEMS_SHOT=FILE.png: only a picture of the window, twice its size, to see where the key sits */
+    if (const auto f = juce::SystemStats::getEnvironmentVariable("STEMS_SHOT", {}); f.isNotEmpty()) {
+        std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+        if (const auto w = juce::SystemStats::getEnvironmentVariable("STEMS_W", {}).getIntValue(); w > 0) ed->setSize(w, juce::roundToInt((double)w * ed->getHeight() / ed->getWidth()));
+        ed->addToDesktop(0);
+        ed->setVisible(true);
+        pump(3000);
+        const auto im = ed->createComponentSnapshot(ed->getLocalBounds(), true, 2.0f);
+        juce::File out(f);
+        out.deleteFile();
+        juce::FileOutputStream o(out);
+        juce::PNGImageFormat().writeImageToStream(im, o);
+        printf("%s %dx%d\n", f.toRawUTF8(), im.getWidth(), im.getHeight());
+        return 0;
+    }
     Buf idle(juce::jmax(2, p->getTotalNumOutputChannels()), 512);
     juce::MidiBuffer m;
     auto live = [&] { float k = 0; for (int i = 0; i < 40; ++i) { idle.clear(); p->processBlock(idle, m); k = juce::jmax(k, idle.getMagnitude(0, 512)); } return k; };
