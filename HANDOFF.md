@@ -20,10 +20,9 @@ Older rounds, with their lessons: `HANDOFF-history.md`. Read it only when you to
 - SwtdSlide.h (MPE slide) and SwtdTuning.h (MTS-ESP): HANDOFF-history.md, 25.12.2026.
 
 ## Open
-- **ubuntu-22.04 ends on 17 April 2027** (GitHub, actions/runner-images#14254; trial outages 23 and 30 March, 6 and 13 April, 14:00 to 24:00 UTC).
-  Nearly every plugin builds its Linux files on it, and without them no pull request turns green and no release is complete. To do before
-  the middle of March: the Linux job on ubuntu-latest inside the container `ubuntu:22.04` (the files keep running on older systems;
-  built on 24.04 they would want glibc 2.38). Try on DICHT, then packages of about 10; it changes workflows, so merging needs the owner's access.
+- **ubuntu-22.04 ends on 17 April 2027** (GitHub, actions/runner-images#14254; trial outages from 23 March). The Linux builds move into a box
+  with the same system (`.github/actions/linux-box`, `tools/linux_box.py REPO_DIR`): tried on DICHT 2.1.2027, all repos that day and after.
+  Who still lacks it: `grep -L linux-box */.github/workflows/build.yml`. Never `runs-on: ubuntu-22.04` in a new one.
 - Deep scan (2.1.2027, homepage `tools/cpu/host/deep.cpp`, workflow `deep scan`): all 119 plugins, no crash. Found and open: see its README.
 - Filter envelope's reach (28.12., README): released in 16 synths by the owner's decision, ReachTest ok on all of them. Not
   changed: PONYHOF, BRUTKASTEN, HARTERMIST, DOPPELKOPF, and every MPC version. The originals were not measured: when a

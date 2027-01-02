@@ -46,6 +46,8 @@ One place for all plugins, used by their build.yml at `@stable`:
   taken over from the newest pull request build (30 days), and there is no link-time optimisation. A release is built as always.
   DICHT: Windows 2 minutes instead of 8, the Mac 1 instead of 5.
 - `apt`: the Linux packages, with a time limit and three tries.
+- `linux-box`: the Linux builds run in a container with Ubuntu 22.04 (`container: ubuntu:22.04`, first step of the job), so the files keep
+  working on older systems whatever machine GitHub has. `tools/linux_box.py <plugin-folder>` puts it into a build.yml.
 
 A new plugin gets both with the workflow `quick rollout` (`repos`: its name). It leaves a build.yml of another form alone and says so.
 
