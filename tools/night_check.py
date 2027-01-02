@@ -17,6 +17,10 @@ TITLE = "Night check"
 # meant to be so, never on the list: plugin -> the beginnings of the lines
 MEANT = {
     "SZPIEG": ("nothing played: silence",),   # a cheap keyboard that hums
+    "DICHT": ("212 parameters come back with the project: 1 - fill_now",),   # a key that is held, no setting
+    "GELENKBUSFAHRER": ("a right click asks for the host's menu: 1 - Knob hall",),   # it has its own: TIME, TONE, SHIMMER, and the host's in it
+    # in SEQ a right click on a bar puts that value into the lane (ManualText.h); the same knobs on the panel have the host's menu
+    **{n: ("a right click asks for the host's menu",) for n in ("DRUMFRUIT", "ENDEGELAENDE", "HERZRASEN", "HEXENKESSEL")},
 }
 HEAD = "What the nightly check of the plugin standard (`tools/standard_test.cpp`) found. Written by `tools/night_check.py`.\n"
 
