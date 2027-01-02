@@ -19,6 +19,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "SwtdFolder.h"
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <functional>
@@ -226,6 +227,25 @@ private:
     }
 };
 
+/* a key as most of the bars above the panels have them: the colours top to bottom, at rest and under the mouse */
+inline auto barLook(std::function<juce::Font(float)> font, float size, juce::uint32 text, juce::uint32 lit, juce::uint32 rim,
+                    std::array<juce::uint32, 2> rest, std::array<juce::uint32, 2> over)
+{
+    return [=](juce::Graphics &g, juce::Rectangle<float> r, const juce::String &w, bool hot, bool, bool at) {
+        const auto &c = at ? over : rest;
+        g.setGradientFill({juce::Colour(c[0]), r.getX(), r.getY(), juce::Colour(c[1]), r.getX(), r.getBottom(), false});
+        r = r.reduced(0.6f);
+        g.fillRoundedRectangle(r, 5.0f);
+        g.setColour(juce::Colour(0x30ffffff));
+        g.drawHorizontalLine((int)r.getY() + 1, r.getX() + 4, r.getRight() - 4);
+        g.setColour(juce::Colour(rim));
+        g.drawRoundedRectangle(r, 5.0f, 1.2f);
+        g.setColour(juce::Colour(hot ? lit : text));
+        g.setFont(font(size));
+        g.drawFittedText(w, r.toNearestInt(), juce::Justification::centred, 1, 0.8f);
+    };
+}
+
 /* the key for the panel: a click makes the stems and opens their folder, a right click opens it. While it works it says how far */
 class Key : public juce::Component, public juce::SettableTooltipClient, private juce::Timer
 {
@@ -239,7 +259,7 @@ public:
     }
     juce::Colour body{0xff2b2e33}, text{0xffc0c5cb}, lit{0xffff8a1f};
     std::function<juce::Font(float)> fontFn;
-    std::function<void(juce::Graphics &, juce::Rectangle<float>, const juce::String &, bool hot, bool down)> paintFn;   /* a panel with keys of its own look */
+    std::function<void(juce::Graphics &, juce::Rectangle<float>, const juce::String &, bool hot, bool down, bool over)> paintFn;   /* a panel with keys of its own look */
     bool open = true;                                              /* (tests: no window of the file manager) */
     juce::String word() const
     {
@@ -263,7 +283,7 @@ public:
         const auto w = word();
         const bool hot = w != "STEMS", down = isMouseButtonDown();
         auto r = getLocalBounds().toFloat();
-        if (paintFn) { paintFn(g, r, w, hot, down); return; }
+        if (paintFn) { paintFn(g, r, w, hot, down, isMouseOver()); return; }
         r = r.reduced(0.5f);
         const float rad = r.getHeight() * 0.22f;
         g.setColour(juce::Colours::black.withAlpha(0.45f));
@@ -290,6 +310,8 @@ public:
         }
         repaint();
     }
+    void mouseEnter(const juce::MouseEvent &) override { repaint(); }
+    void mouseExit(const juce::MouseEvent &) override { repaint(); }
     void mouseUp(const juce::MouseEvent &e) override
     {
         if (!e.mods.isPopupMenu() && contains(e.getPosition())) click();
