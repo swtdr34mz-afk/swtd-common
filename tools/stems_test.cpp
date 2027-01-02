@@ -30,7 +30,6 @@ int main()
     if (const auto f = juce::SystemStats::getEnvironmentVariable("STEMS_SHOT", {}); f.isNotEmpty()) {
         std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditorIfNeeded());
         if (const auto w = juce::SystemStats::getEnvironmentVariable("STEMS_W", {}).getIntValue(); w > 0) ed->setSize(w, juce::roundToInt((double)w * ed->getHeight() / ed->getWidth()));
-        ed->addToDesktop(0);
         ed->setVisible(true);
         pump(3000);
         const auto im = ed->createComponentSnapshot(ed->getLocalBounds(), true, 2.0f);
