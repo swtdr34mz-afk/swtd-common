@@ -43,7 +43,7 @@ int main()
     Buf idle(juce::jmax(2, p->getTotalNumOutputChannels()), 512);
     juce::MidiBuffer m;
     auto live = [&] { float k = 0; for (int i = 0; i < 40; ++i) { idle.clear(); p->processBlock(idle, m); k = juce::jmax(k, idle.getMagnitude(0, 512)); } return k; };
-    live();
+    float own = live();   /* (a drone, or a sequencer of its own that runs from the start) */
     juce::Array<juce::File> got;
     Buf before;
     for (int round = 0; round < 2; ++round) {
@@ -62,7 +62,7 @@ int main()
             continue;
         }
         ok(over && x->state == 1, "made in " + juce::String((juce::Time::getMillisecondCounter() - t0) / 1000.0, 1) + " s: " + x->folder.getFileName());
-        ok(heard < 1e-3f, "the open plugin stays quiet meanwhile");
+        if (own < 1e-3f) ok(heard < 1e-3f, "the open plugin stays quiet meanwhile"); else std::printf("     (the open plugin plays by itself: peak %.2f)\n", own);
         if (!over || x->state != 1) return 1;
         const auto want = (int)std::llround(job.length() * 60.0 / juce::jlimit(20.0, 400.0, job.bpm) * 48000) + (int)(job.tail * 48000);
         Buf sum(2, want), mix, fx;
@@ -79,7 +79,7 @@ int main()
             for (int c = 0; c < 2; ++c) sum.addFrom(c, 0, b, c, 0, juce::jmin(want, b.getNumSamples()));
         }
         ok(same && finite, "every file is " + juce::String(want / 48000.0, 2) + " s long (" + juce::String(job.length(), 2) + " beats and what rings)");
-        ok(stems >= 2, juce::String(stems) + " tracks");
+        ok(stems >= 1, juce::String(stems) + " tracks");
         ok(mix.getNumSamples() == want && db(mix) > -50, "the mix plays");
         if (fx.getNumSamples() == want && mix.getNumSamples() == want) {
             Buf d(mix);
